@@ -14,7 +14,7 @@ export default function App() {
   let content
   if (detailId) content = <ItemDetailPage itemId={detailId} onBack={() => { setDetailId(undefined); setPage('items') }} />
   else if (page === 'radar') content = <RadarPage onOpenItem={openItem} />
-  else if (page === 'items') content = <ItemsPage onOpenItem={openItem} onAdd={() => navigate('add')} />
+  else if (page === 'items') content = <ItemsPage onOpenItem={openItem} />
   else if (page === 'add') content = <AddItemPage onCancel={() => navigate('items')} onCreated={openItem} />
   else if (page === 'history') content = <HistoryPage onOpenItem={openItem} />
   else content = <SettingsPage />

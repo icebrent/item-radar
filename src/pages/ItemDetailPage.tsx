@@ -8,13 +8,13 @@ import { useAppData } from '../hooks/useAppData'
 import { lifecycleTypes, ruleSummary } from '../models/lifecycle'
 import type { Item, ItemEvent, LifecycleRules } from '../models/types'
 import { currency, formatDate } from '../utils/date'
-import { eventLabel, sortEvents } from '../utils/events'
+import { eventLabel, sortEventsByBusinessDateDesc } from '../utils/events'
 import { averageCost, cycleRecommendation, getItemStatuses, heldDays, lifecycleAnalysis, mainStatus } from '../utils/status'
 
 export function ItemDetailPage({ itemId, onBack }: { itemId: string; onBack: () => void }) {
   const app = useAppData(); const item = app.data.items.find(candidate => candidate.id === itemId)
   const [menu, setMenu] = useState(false); const [confirmDelete, setConfirmDelete] = useState(false); const [editRules, setEditRules] = useState(false); const [editItem, setEditItem] = useState(false); const [editingEvent, setEditingEvent] = useState<ItemEvent>()
-  const events = useMemo(() => app.data.events.filter(event => event.itemId === itemId).sort((a, b) => -sortEvents(a, b)), [app.data.events, itemId])
+  const events = useMemo(() => app.data.events.filter(event => event.itemId === itemId).sort(sortEventsByBusinessDateDesc), [app.data.events, itemId])
   if (!item) return <div className="page"><p>找不到这个物品。</p><Button onClick={onBack}>返回物品列表</Button></div>
   const statuses = getItemStatuses(item, app.data.events); const main = mainStatus(item, app.data.events, 'detail'); const analysis = lifecycleAnalysis(item, app.data.events); const recommendation = cycleRecommendation(item, app.data.events, item.rules)
   const deleteItem = () => { app.deleteItem(item.id); setConfirmDelete(false); onBack() }

@@ -44,6 +44,10 @@ export function sortEvents(a: ItemEvent, b: ItemEvent) {
   return a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)
 }
 
+export function sortEventsByBusinessDateDesc(a: ItemEvent, b: ItemEvent) {
+  return sortEvents(b, a)
+}
+
 export function rebuildItemState(item: Item, events: ItemEvent[]): Item {
   const relevant = events.filter(event => event.itemId === item.id).sort(sortEvents)
   const actionTypes: ItemEvent['type'][] = item.lifecycleType === 'consumable' ? ['restock'] : item.lifecycleType === 'recurringActivity' ? ['completed'] : item.lifecycleType === 'renewal' ? ['renewed'] : ['usage', 'maintenance']
