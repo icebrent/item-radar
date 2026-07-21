@@ -16,10 +16,10 @@ export function defaultRules(type: LifecycleType): LifecycleRules {
 }
 
 const builtIns: [string, string, LifecycleType][] = [
-  ['builtin-tissue', '卫生纸', 'consumable'], ['builtin-cat-food', '猫粮', 'consumable'],
-  ['builtin-haircut', '理发', 'recurringActivity'], ['builtin-car-wash', '洗车', 'recurringActivity'],
-  ['builtin-appliance', '家电', 'durable'], ['builtin-digital', '数码用品', 'durable'],
-  ['builtin-vehicle-inspection', '车辆年检', 'renewal'], ['builtin-membership', '会员续期', 'renewal'],
+  ['builtin-cat-food', '猫粮', 'consumable'],
+  ['builtin-haircut', '理发', 'recurringActivity'],
+  ['builtin-phone', '手机', 'durable'],
+  ['builtin-visa-renewal', '签证更新', 'renewal'],
 ]
 export function builtInTemplates(stamp = new Date().toISOString()): ObjectTemplate[] {
   return builtIns.map(([id, name, lifecycleType]) => ({ id, name, lifecycleType, defaultRules: defaultRules(lifecycleType), createdAt: stamp, updatedAt: stamp, isBuiltIn: true, isSystemExample: true }))

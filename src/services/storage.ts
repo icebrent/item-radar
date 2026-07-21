@@ -57,12 +57,17 @@ function rulesFromLegacy(type: LifecycleType, trackers: Tracker[]): LifecycleRul
   return warranty?.type === 'warranty' ? { ...base, kind: type, remindBeforeDays: warranty.remindBeforeDays } : base
 }
 
-function withBuiltIns(templates: ObjectTemplate[]) {
-  const ids = new Set(templates.map(t => t.id)); return [...templates, ...builtInTemplates().filter(t => !ids.has(t.id))]
+function withBuiltIns(templates: ObjectTemplate[], items: Item[]) {
+  const defaults = builtInTemplates(); const defaultIds = new Set(defaults.map(t => t.id)); const linkedTemplateIds = new Set(items.map(i => i.templateId).filter((id): id is string => !!id))
+  const preserved = templates.flatMap(template => {
+    if (!template.isBuiltIn || defaultIds.has(template.id)) return [template]
+    return linkedTemplateIds.has(template.id) ? [{ ...template, isBuiltIn: false, isSystemExample: false }] : []
+  })
+  const ids = new Set(preserved.map(t => t.id)); return [...preserved, ...defaults.filter(t => !ids.has(t.id))]
 }
 
 export function migrateData(value: unknown): AppData | null {
-  if (isAppData(value)) return { ...value, templates: withBuiltIns(value.templates) }
+  if (isAppData(value)) return { ...value, templates: withBuiltIns(value.templates, value.items) }
   if (!validBase(value) || (value as { version?: number }).version !== 1) return null
   const legacy = value as LegacyData; const stamp = new Date().toISOString()
   const templates: ObjectTemplate[] = []; const items = legacy.items.map(old => {
@@ -70,7 +75,7 @@ export function migrateData(value: unknown): AppData | null {
     templates.push({ id: templateId, name: old.name, lifecycleType, defaultRules: rulesFromLegacy(lifecycleType, old.trackers), createdAt: old.createdAt || stamp, updatedAt: old.updatedAt || stamp, isBuiltIn: false })
     return { ...old, templateId, lifecycleType } as Item
   })
-  return { schemaVersion: 2, items, events: legacy.events.map(e => ({ ...e, templateId: e.templateId ?? items.find(i => i.id === e.itemId)?.templateId })), templates: withBuiltIns(templates), settings: legacy.settings }
+  return { schemaVersion: 2, items, events: legacy.events.map(e => ({ ...e, templateId: e.templateId ?? items.find(i => i.id === e.itemId)?.templateId })), templates: withBuiltIns(templates, items), settings: legacy.settings }
 }
 
 function freshData(): AppData { return { schemaVersion: 2, items: [], events: [], templates: builtInTemplates(), settings: { defaultRemindBeforeDays: 7, defaultUnusedWarningDays: 60 } } }
