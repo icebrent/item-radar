@@ -1,6 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { AppData, ArchiveReason, Item, ItemEvent, Settings, Tracker } from '../models/types'
-import { createSampleData } from '../data/sampleData'
 import { isAppData, loadData, saveData } from '../services/storage'
 import { nowIso, today, uid } from '../utils/date'
 
@@ -24,7 +23,6 @@ interface AppContextValue {
   restoreItem: (itemId: string) => void
   updateSettings: (settings: Settings) => void
   importData: (value: unknown) => boolean
-  resetSamples: () => void
   clearAll: () => void
 }
 
@@ -71,10 +69,9 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const restoreItem = (itemId: string) => { mutateItem(itemId, i => { const { archivedAt: _a, archiveReason: _r, ...rest } = i; return rest }); setData(p => ({ ...p, events: [event(itemId, 'restored', '恢复了物品'), ...p.events] })); showToast('物品已恢复') }
   const updateSettings = (settings: Settings) => { setData(p => ({ ...p, settings })); showToast('设置已保存') }
   const importData = (value: unknown) => { if (!isAppData(value)) { showToast('导入失败：文件结构不正确', 'error'); return false } setData(value); showToast('数据导入成功'); return true }
-  const resetSamples = () => { setData(createSampleData()); showToast('示例数据已恢复') }
   const clearAll = () => { setData(p => ({ ...p, items: [], events: [] })); showToast('全部数据已清空', 'info') }
 
-  const value = useMemo(() => ({ data, toast, showToast, dismissToast: () => setToast(undefined), addItem, updateItem, addTracker, updateTracker, deleteTracker, completeMaintenance, replaceConsumable, changeSpare, useOnce, archiveItem, restoreItem, updateSettings, importData, resetSamples, clearAll }), [data, toast, showToast])
+  const value = useMemo(() => ({ data, toast, showToast, dismissToast: () => setToast(undefined), addItem, updateItem, addTracker, updateTracker, deleteTracker, completeMaintenance, replaceConsumable, changeSpare, useOnce, archiveItem, restoreItem, updateSettings, importData, clearAll }), [data, toast, showToast])
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
 }
 

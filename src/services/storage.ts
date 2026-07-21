@@ -1,5 +1,4 @@
 import type { AppData } from '../models/types'
-import { createSampleData } from '../data/sampleData'
 
 const KEY = 'item-radar:data:v1'
 
@@ -22,8 +21,13 @@ export function loadData(): AppData {
       const parsed: unknown = JSON.parse(raw)
       if (isAppData(parsed)) return parsed
     }
-  } catch { /* fall through to fresh sample data */ }
-  const fresh = createSampleData()
+  } catch { /* fall through to fresh empty data */ }
+  const fresh: AppData = {
+    version: 1,
+    items: [],
+    events: [],
+    settings: { defaultRemindBeforeDays: 7, defaultUnusedWarningDays: 60 },
+  }
   saveData(fresh)
   return fresh
 }
