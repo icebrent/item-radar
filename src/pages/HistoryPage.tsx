@@ -6,9 +6,9 @@ import { useAppData } from '../hooks/useAppData'
 import type { EventType } from '../models/types'
 import { formatDateTime } from '../utils/date'
 
-type Filter = 'all' | 'maintenance' | 'replacement' | 'restock' | 'usage' | 'edited'
-const options: { value: Filter; label: string }[] = [{ value: 'all', label: '全部' }, { value: 'maintenance', label: '维护' }, { value: 'replacement', label: '更换' }, { value: 'restock', label: '补货' }, { value: 'usage', label: '使用' }, { value: 'edited', label: '编辑' }]
-const labels: Record<EventType, string> = { created: '创建', maintenance: '维护', replacement: '更换', restock: '补货', usage: '使用', edited: '编辑', archived: '归档', restored: '恢复' }
+type Filter = 'all' | 'maintenance' | 'completed' | 'replacement' | 'restock' | 'renewed' | 'usage' | 'edited'
+const options: { value: Filter; label: string }[] = [{ value: 'all', label: '全部' }, { value: 'maintenance', label: '维护' }, { value: 'completed', label: '完成' }, { value: 'replacement', label: '更换' }, { value: 'restock', label: '补货' }, { value: 'renewed', label: '续期' }, { value: 'usage', label: '使用' }, { value: 'edited', label: '编辑' }]
+const labels: Record<EventType, string> = { created: '创建', maintenance: '维护', replacement: '更换', restock: '补货', stockAdjusted: '库存', completed: '完成', renewed: '续期', usage: '使用', edited: '编辑', archived: '归档', restored: '恢复' }
 
 export function HistoryPage({ onOpenItem }: { onOpenItem: (id: string) => void }) {
   const { data } = useAppData(); const [filter, setFilter] = useState<Filter>('all')

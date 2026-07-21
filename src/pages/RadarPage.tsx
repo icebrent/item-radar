@@ -13,21 +13,22 @@ const groups: { title: string; severities: Severity[] }[] = [
 ]
 
 export function RadarPage({ onOpenItem }: { onOpenItem: (id: string) => void }) {
-  const { data, completeMaintenance, replaceConsumable, changeSpare, useOnce } = useAppData()
+  const { data, completeMaintenance, replaceConsumable, changeSpare, useOnce, renewItem } = useAppData()
   const rows = useMemo(
-    () => data.items.filter(i => !i.archivedAt).flatMap(item => actionableStatuses(item).map(status => ({ item, status }))),
-    [data.items],
+    () => data.items.filter(i => !i.archivedAt).flatMap(item => actionableStatuses(item, data.templates.find(t => t.id === item.templateId)).map(status => ({ item, status }))),
+    [data.items, data.templates],
   )
   const recent = data.events.filter(e => ['maintenance', 'replacement', 'restock', 'usage'].includes(e.type)).slice(0, 3)
 
   const act = (status: ItemStatus, itemId: string) => {
-    if (status.suggestedAction === '已完成' && status.trackerId) completeMaintenance(itemId, status.trackerId)
+    if (status.suggestedAction === '已完成') completeMaintenance(itemId, status.trackerId)
     else if (status.suggestedAction === '已更换' && status.trackerId) {
       const item = data.items.find(i => i.id === itemId)
       const tracker = item?.trackers.find(t => t.id === status.trackerId)
       if (tracker?.type === 'consumable' && tracker.spareCount === 0 && !confirm('备用数量为 0，仍要记录更换吗？')) return
       replaceConsumable(itemId, status.trackerId)
-    } else if (status.suggestedAction === '已补货' && status.trackerId) changeSpare(itemId, status.trackerId, 1, '已补货，备用数量加一')
+    } else if (status.suggestedAction === '已补货') changeSpare(itemId, status.trackerId, 1, '已补货，库存加一')
+    else if (status.suggestedAction === '已续期') renewItem(itemId)
     else if (status.suggestedAction === '使用一次') useOnce(itemId)
     else onOpenItem(itemId)
   }

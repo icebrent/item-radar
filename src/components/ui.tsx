@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { AlertCircle, Camera, Coffee, Gamepad2, Headphones, Package, Plug, ShoppingBag, Sparkles, Wrench } from 'lucide-react'
-import type { ItemCategory, Severity, Tracker } from '../models/types'
+import type { ItemCategory, LifecycleType, Severity, Tracker } from '../models/types'
+import { lifecycleTypes } from '../models/lifecycle'
 import { severityLabel } from '../utils/status'
 
 export function Button({ variant = 'primary', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'danger' | 'ghost' }) {
@@ -35,6 +36,8 @@ export function TrackerTags({ trackers }: { trackers: Tracker[] }) {
   const unique = [...new Set(trackers.map(t => t.type))]
   return <div className="tags">{unique.map(type => <span className="tag" key={type}>{trackerLabels[type]}</span>)}</div>
 }
+
+export function LifecycleTag({ type }: { type: LifecycleType }) { return <span className={`tag lifecycle-tag lifecycle-tag--${type}`}>{lifecycleTypes[type].name}</span> }
 
 export function Field({ label, required, error, hint, children }: { label: string; required?: boolean; error?: string; hint?: string; children: ReactNode }) {
   return <label className={`field ${error ? 'field--error' : ''}`}><span className="field__label">{label}{required && <em>必填</em>}</span>{children}{hint && <small>{hint}</small>}{error && <small className="field__error"><AlertCircle size={14} />{error}</small>}</label>
