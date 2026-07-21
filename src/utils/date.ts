@@ -1,9 +1,9 @@
 import type { IntervalUnit } from '../models/types'
 
-export const today = () => new Date().toISOString().slice(0, 10)
+export const dateOnly = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+export const today = () => dateOnly(new Date())
 export const nowIso = () => new Date().toISOString()
 export const toDate = (value: string) => new Date(`${value.slice(0, 10)}T12:00:00`)
-export const dateOnly = (date: Date) => date.toISOString().slice(0, 10)
 
 export function addInterval(value: string, amount: number, unit: IntervalUnit): string {
   const date = toDate(value)
@@ -25,9 +25,6 @@ export function daysFor(value: number, unit: IntervalUnit): number {
 export function formatDate(value?: string): string {
   if (!value) return '—'
   return new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'short', day: 'numeric' }).format(toDate(value))
-}
-export function formatDateTime(value: string): string {
-  return new Intl.DateTimeFormat('zh-CN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(value))
 }
 export const unitLabel = (unit: IntervalUnit) => ({ day: '天', week: '周', month: '个月', year: '年' }[unit])
 export const currency = (value: number) => `${new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 0 }).format(value)} 日元`

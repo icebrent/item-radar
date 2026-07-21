@@ -8,27 +8,29 @@ export const lifecycleTypes: Record<LifecycleType, { name: string; description: 
 }
 
 export const lifecycleOrder = Object.keys(lifecycleTypes) as LifecycleType[]
+
 export function defaultRules(type: LifecycleType): LifecycleRules {
-  if (type === 'consumable') return { kind: type, cycleValue: 30, cycleUnit: 'day', minimumStock: 1, remindBeforeDays: 5, stockUnit: '份' }
-  if (type === 'recurringActivity') return { kind: type, cycleValue: 30, cycleUnit: 'day', remindBeforeDays: 7, allowSnooze: true }
+  if (type === 'consumable') return { kind: type, cycleValue: 30, cycleUnit: 'day', remindBeforeDays: 5 }
+  if (type === 'recurringActivity') return { kind: type, cycleValue: 30, cycleUnit: 'day', remindBeforeDays: 7 }
   if (type === 'durable') return { kind: type, usageMode: 'continuous', expectedLifeValue: 5, expectedLifeUnit: 'year', replacementRemindMonths: 6, trackMaintenance: false, maintenanceCycleValue: 6, maintenanceCycleUnit: 'month', trackUsage: false, unusedWarningDays: 60, valueMode: 'ownershipDays' }
   return { kind: type, remindBeforeDays: 30, recurring: true, renewalCycleValue: 1, renewalCycleUnit: 'year', autoRenew: false }
 }
 
-const builtIns: [string, string, LifecycleType][] = [
-  ['builtin-cat-food', '猫粮', 'consumable'],
-  ['builtin-haircut', '理发', 'recurringActivity'],
-  ['builtin-phone', '手机', 'durable'],
-  ['builtin-visa-renewal', '签证更新', 'renewal'],
+const builtIns: [string, LifecycleType][] = [
+  ['template-consumable', 'consumable'],
+  ['template-recurring', 'recurringActivity'],
+  ['template-durable', 'durable'],
+  ['template-renewal', 'renewal'],
 ]
+
 export function builtInTemplates(stamp = new Date().toISOString()): ObjectTemplate[] {
-  return builtIns.map(([id, name, lifecycleType]) => ({ id, name, lifecycleType, defaultRules: defaultRules(lifecycleType), createdAt: stamp, updatedAt: stamp, isBuiltIn: true, isSystemExample: true }))
+  return builtIns.map(([id, lifecycleType]) => ({ id, name: `${lifecycleTypes[lifecycleType].name}模板`, lifecycleType, defaultRules: defaultRules(lifecycleType), createdAt: stamp, updatedAt: stamp, isBuiltIn: true }))
 }
 
 export const unitText = (unit: IntervalUnit) => ({ day: '天', week: '周', month: '月', year: '年' }[unit])
 export function ruleSummary(rules: LifecycleRules) {
-  if (rules.kind === 'consumable') return `预计每${rules.cycleValue}${unitText(rules.cycleUnit)}补货 · 最低库存${rules.minimumStock}${rules.stockUnit} · 提前${rules.remindBeforeDays}天提醒`
-  if (rules.kind === 'recurringActivity') return `建议每${rules.cycleValue}${unitText(rules.cycleUnit)}完成 · 提前${rules.remindBeforeDays}天提醒${rules.allowSnooze ? ' · 可稍后提醒' : ''}`
+  if (rules.kind === 'consumable') return `建议每${rules.cycleValue}${unitText(rules.cycleUnit)}补货 · 提前${rules.remindBeforeDays}天提示`
+  if (rules.kind === 'recurringActivity') return `建议每${rules.cycleValue}${unitText(rules.cycleUnit)}完成 · 提前${rules.remindBeforeDays}天提示`
   if (rules.kind === 'durable') return `预计寿命${rules.expectedLifeValue}${unitText(rules.expectedLifeUnit)} · ${rules.trackMaintenance ? `维护周期${rules.maintenanceCycleValue}${unitText(rules.maintenanceCycleUnit)}` : '未启用维护'} · ${rules.valueMode === 'ownershipDays' ? '按持有天数计价' : '按使用次数计价'}`
   return `提前${rules.remindBeforeDays}天提醒 · ${rules.recurring ? `每${rules.renewalCycleValue}${unitText(rules.renewalCycleUnit)}续期` : '不循环'} · ${rules.autoRenew ? '自动续期' : '手动续期'}`
 }

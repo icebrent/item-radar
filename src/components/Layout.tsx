@@ -1,4 +1,4 @@
-import { Archive, History, Plus, Radar, Settings, Undo2 } from 'lucide-react'
+import { Boxes, History, Plus, Radar, Settings, Undo2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useAppData } from '../hooks/useAppData'
 
@@ -7,7 +7,7 @@ export function Layout({ page, onNavigate, children }: { page: MainPage; onNavig
   const { toast, dismissToast } = useAppData()
   const nav = [
     { id: 'radar' as const, label: '雷达', icon: Radar },
-    { id: 'items' as const, label: '物品', icon: Archive },
+    { id: 'items' as const, label: '物品', icon: Boxes },
     { id: 'add' as const, label: '添加', icon: Plus, special: true },
     { id: 'history' as const, label: '记录', icon: History },
     { id: 'settings' as const, label: '设置', icon: Settings },

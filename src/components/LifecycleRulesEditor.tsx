@@ -5,13 +5,11 @@ export function LifecycleRulesFields({ rules, onChange }: { rules: LifecycleRule
   const number = (value: string, fallback = 0) => Number.isFinite(Number(value)) ? Number(value) : fallback
   if (rules.kind === 'consumable') return <>
     <div className="field-row"><Field label="预计一批可使用多久"><input type="number" min="1" value={rules.cycleValue} onChange={e => onChange({ ...rules, cycleValue: number(e.target.value, 30) })} /></Field><Field label="周期单位"><select value={rules.cycleUnit} onChange={e => onChange({ ...rules, cycleUnit: e.target.value as typeof rules.cycleUnit })}><option value="day">天</option><option value="week">周</option><option value="month">月</option></select></Field></div>
-    <div className="field-row"><Field label="最低安全库存"><input type="number" min="0" value={rules.minimumStock} onChange={e => onChange({ ...rules, minimumStock: number(e.target.value, 1) })} /></Field><Field label="库存单位"><input maxLength={8} value={rules.stockUnit} onChange={e => onChange({ ...rules, stockUnit: e.target.value })} /></Field></div>
     <Field label="提前提醒天数"><input type="number" min="0" value={rules.remindBeforeDays} onChange={e => onChange({ ...rules, remindBeforeDays: number(e.target.value, 5) })} /></Field>
   </>
   if (rules.kind === 'recurringActivity') return <>
     <div className="field-row"><Field label="建议周期"><input type="number" min="1" value={rules.cycleValue} onChange={e => onChange({ ...rules, cycleValue: number(e.target.value, 30) })} /></Field><Field label="周期单位"><UnitSelect value={rules.cycleUnit} onChange={cycleUnit => onChange({ ...rules, cycleUnit })} /></Field></div>
     <Field label="提前提醒天数"><input type="number" min="0" value={rules.remindBeforeDays} onChange={e => onChange({ ...rules, remindBeforeDays: number(e.target.value, 7) })} /></Field>
-    <Check label="允许“稍后提醒”" checked={rules.allowSnooze} onChange={allowSnooze => onChange({ ...rules, allowSnooze })} />
   </>
   if (rules.kind === 'durable') return <DurableFields rules={rules} onChange={onChange} />
   return <>

@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { AlertCircle, Camera, Coffee, Gamepad2, Headphones, Package, Plug, ShoppingBag, Sparkles, Wrench } from 'lucide-react'
-import type { ItemCategory, LifecycleType, Severity, Tracker } from '../models/types'
+import type { ItemCategory, LifecycleType, Severity } from '../models/types'
 import { lifecycleTypes } from '../models/lifecycle'
 import { severityLabel } from '../utils/status'
 
@@ -29,12 +29,6 @@ export function CategoryIcon({ category, size = 22 }: { category: ItemCategory; 
 
 export function SeverityBadge({ severity }: { severity: Severity }) {
   return <span className={`severity severity--${severity}`}><span />{severityLabel[severity]}</span>
-}
-
-export const trackerLabels: Record<Tracker['type'], string> = { maintenance: '维护', consumable: '耗材', warranty: '保修', usage: '使用', value: '价值', replacement: '更换周期' }
-export function TrackerTags({ trackers }: { trackers: Tracker[] }) {
-  const unique = [...new Set(trackers.map(t => t.type))]
-  return <div className="tags">{unique.map(type => <span className="tag" key={type}>{trackerLabels[type]}</span>)}</div>
 }
 
 export function LifecycleTag({ type }: { type: LifecycleType }) { return <span className={`tag lifecycle-tag lifecycle-tag--${type}`}>{lifecycleTypes[type].name}</span> }

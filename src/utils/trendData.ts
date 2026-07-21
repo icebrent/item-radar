@@ -1,5 +1,6 @@
-import type { Item, ItemEvent, ObjectTemplate } from '../models/types'
+import type { Item, ItemEvent } from '../models/types'
 import { daysFor, today } from './date'
+import { sortEvents } from './events'
 
 export interface TrendPoint {
   date: string
@@ -28,7 +29,7 @@ const shortDate = (value: string) => new Intl.DateTimeFormat('zh-CN', { month: '
 const average = (values: number[]) => Math.round(values.reduce((sum, value) => sum + value, 0) / values.length)
 
 function eventDate(event: ItemEvent): string | undefined {
-  const value = event.occurredAt.slice(0, 10)
+  const value = event.date
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined
   const time = Date.parse(`${value}T00:00:00Z`)
   return Number.isFinite(time) ? value : undefined
@@ -41,19 +42,19 @@ function matchingEvents(item: Item, events: ItemEvent[], types: Set<ItemEvent['t
     if (event.itemId !== item.id || !types.has(event.type)) return []
     const date = eventDate(event)
     return date ? [{ event, date }] : []
-  }).sort((a, b) => a.event.occurredAt.localeCompare(b.event.occurredAt))
+  }).sort((a, b) => sortEvents(a.event, b.event))
 }
 
-function intervalTrend(item: Item, template: ObjectTemplate | undefined, events: ItemEvent[]): LifecycleTrend {
+function intervalTrend(item: Item, events: ItemEvent[]): LifecycleTrend {
   const recurring = item.lifecycleType === 'recurringActivity'
-  const matches = matchingEvents(item, events, recurring ? new Set(['completed', 'maintenance']) : new Set(['restock']))
+  const matches = matchingEvents(item, events, recurring ? new Set(['completed']) : new Set(['restock']))
   const points = matches.slice(1).map((current, index) => ({
     date: current.date,
     xLabel: shortDate(current.date),
     value: Math.max(0, Math.round(dayNumber(current.date) - dayNumber(matches[index].date))),
   }))
   if (matches.length < 2) return insufficient()
-  const rules = template?.defaultRules
+  const rules = item.rules
   const referenceDays = rules?.kind === 'consumable' || rules?.kind === 'recurringActivity' ? daysFor(rules.cycleValue, rules.cycleUnit) : undefined
   return { state: 'ready', kind: 'interval', title: recurring ? '完成间隔' : '补货间隔', points, latest: points.at(-1)?.value, average: average(points.map(point => point.value)), referenceDays }
 }
@@ -102,9 +103,9 @@ function renewalCostTrend(item: Item, events: ItemEvent[]): LifecycleTrend {
   return { state: 'ready', kind: 'renewalCost', title: '续期费用', points, latest: points.at(-1)?.value, average: average(points.map(point => point.value)) }
 }
 
-export function buildLifecycleTrend(item: Item, template: ObjectTemplate | undefined, events: ItemEvent[], currentDate = today()): LifecycleTrend {
-  if (item.lifecycleType === 'consumable' || item.lifecycleType === 'recurringActivity') return intervalTrend(item, template, events)
+export function buildLifecycleTrend(item: Item, events: ItemEvent[], currentDate = today()): LifecycleTrend {
+  if (item.lifecycleType === 'consumable' || item.lifecycleType === 'recurringActivity') return intervalTrend(item, events)
   if (item.lifecycleType === 'renewal') return renewalCostTrend(item, events)
-  const valueMode = template?.defaultRules.kind === 'durable' ? template.defaultRules.valueMode : 'ownershipDays'
+  const valueMode = item.rules.kind === 'durable' ? item.rules.valueMode : 'ownershipDays'
   return valueMode === 'usageCount' ? usageCostTrend(item, events) : ownershipCostTrend(item, currentDate)
 }

@@ -1,10 +1,10 @@
 import { useMemo } from 'react'
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from 'recharts'
-import type { Item, ItemEvent, ObjectTemplate } from '../models/types'
+import type { Item, ItemEvent } from '../models/types'
 import { currency, formatDate } from '../utils/date'
 import { buildLifecycleTrend, type ReadyTrend, type TrendPoint } from '../utils/trendData'
 
-interface LifecycleTrendChartProps { item: Item; template?: ObjectTemplate; events: ItemEvent[] }
+interface LifecycleTrendChartProps { item: Item; events: ItemEvent[] }
 
 const formatYen = (value: number) => `¥${new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 0 }).format(value)}`
 
@@ -28,11 +28,11 @@ function Summary({ trend }: { trend: ReadyTrend }) {
   return <p className="trend-summary">最近一次费用：{currency(trend.latest)} · 平均费用：{currency(trend.average)}</p>
 }
 
-export function LifecycleTrendChart({ item, template, events }: LifecycleTrendChartProps) {
+export function LifecycleTrendChart({ item, events }: LifecycleTrendChartProps) {
   const trend = useMemo(() => {
-    try { return buildLifecycleTrend(item, template, events) }
+    try { return buildLifecycleTrend(item, events) }
     catch { return { state: 'empty' as const, message: '趋势暂时无法生成，请稍后再试。' } }
-  }, [events, item, template])
+  }, [events, item])
   if (trend.state === 'empty') return <article className="tracker-card trend-card trend-card--empty"><p>{trend.message}</p></article>
   const isInterval = trend.kind === 'interval'
   const valueName = isInterval ? '间隔天数' : trend.kind === 'usageCost' ? '平均每次成本' : trend.kind === 'ownershipCost' ? '平均每日成本' : '续期费用'

@@ -1,52 +1,69 @@
-import { ArrowLeft, Check, ChevronDown, Edit3 } from 'lucide-react'
+import { ArrowLeft, Check, ChevronDown } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { LifecycleRulesFields } from '../components/LifecycleRulesEditor'
 import { Button, Field } from '../components/ui'
 import { useAppData } from '../hooks/useAppData'
 import { defaultRules, lifecycleOrder, lifecycleTypes, ruleSummary } from '../models/lifecycle'
-import type { LifecycleRecordInput, LifecycleRules, LifecycleType, ObjectTemplate } from '../models/types'
-import { nowIso, today, uid } from '../utils/date'
+import type { Item, ItemCategory, LifecycleRecordInput, LifecycleRules, LifecycleType } from '../models/types'
+import { today } from '../utils/date'
 
 const NEW = '__new__'
-interface Form { date: string; cost: string; notes: string; quantity: string; stockUnit: string; currentStock: string; serviceProvider: string; expiryDate: string; autoRenew: boolean; warrantyEndsAt: string; model: string; location: string; action: 'record' | 'usage' | 'maintenance' }
-const blank = (): Form => ({ date: today(), cost: '', notes: '', quantity: '1', stockUnit: '份', currentStock: '', serviceProvider: '', expiryDate: '', autoRenew: false, warrantyEndsAt: '', model: '', location: '', action: 'record' })
-const formFor = (template?: ObjectTemplate, hasItem = false): Form => { const form = blank(); const rules = template?.defaultRules; if (rules?.kind === 'consumable') form.stockUnit = rules.stockUnit; if (rules?.kind === 'renewal') form.autoRenew = rules.autoRenew; if (rules?.kind === 'durable' && hasItem) form.action = rules.trackUsage ? 'usage' : rules.trackMaintenance ? 'maintenance' : 'record'; return form }
+interface Form { date: string; cost: string; notes: string; quantity: string; serviceProvider: string; expiryDate: string; autoRenew: boolean; warrantyEndsAt: string; model: string; purchasePrice: string; action: 'usage' | 'maintenance' }
+const blank = (): Form => ({ date: today(), cost: '', notes: '', quantity: '', serviceProvider: '', expiryDate: '', autoRenew: false, warrantyEndsAt: '', model: '', purchasePrice: '', action: 'usage' })
+const categoryFor = (type: LifecycleType): ItemCategory => type === 'consumable' ? '耗材' : type === 'durable' ? '数码设备' : '其他'
 
 export function AddItemPage({ onCancel, onCreated }: { onCancel: () => void; onCreated: (id: string) => void }) {
-  const app = useAppData(); const templates = useMemo(() => app.data.templates.filter(t => !t.archivedAt).sort((a, b) => Number(b.isBuiltIn) - Number(a.isBuiltIn) || a.name.localeCompare(b.name, 'zh-CN')), [app.data.templates])
-  const firstTemplate = templates[0]; const [selectedId, setSelectedId] = useState(firstTemplate?.id ?? NEW); const [newName, setNewName] = useState(''); const [newType, setNewType] = useState<LifecycleType>('consumable'); const [newRules, setNewRules] = useState<LifecycleRules>(defaultRules('consumable')); const [form, setForm] = useState<Form>(() => formFor(firstTemplate, !!firstTemplate && app.data.items.some(i => i.templateId === firstTemplate.id && !i.archivedAt))); const [rulesOpen, setRulesOpen] = useState(false); const [editingRules, setEditingRules] = useState(false); const [error, setError] = useState('')
-  const isNew = selectedId === NEW; const selected = templates.find(t => t.id === selectedId); const type = isNew ? newType : selected?.lifecycleType ?? 'consumable'; const rules = isNew ? newRules : selected?.defaultRules ?? defaultRules(type); const item = selected ? app.data.items.find(i => i.templateId === selected.id && !i.archivedAt) : undefined
-  const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm(p => ({ ...p, [key]: value }))
-  const choose = (id: string) => { const next = templates.find(t => t.id === id); setSelectedId(id); setNewName(''); setNewType('consumable'); setNewRules(defaultRules('consumable')); setForm(formFor(next, !!next && app.data.items.some(i => i.templateId === next.id && !i.archivedAt))); setRulesOpen(id === NEW); setEditingRules(false); setError('') }
-  const changeType = (next: LifecycleType) => { setNewType(next); setNewRules(defaultRules(next)); setForm(blank()); setRulesOpen(true) }
-  const submit = () => {
-    const name = isNew ? newName.trim() : selected?.name ?? ''; if (!name) { setError('请输入新对象名称'); return }
-    if (isNew && templates.some(t => t.name.trim().toLocaleLowerCase() === name.toLocaleLowerCase())) { setError('已有同名对象，请返回并直接选择它'); return }
-    if (type === 'renewal' && !form.expiryDate) { setError('请填写当前到期日期'); return }
-    const cost = form.cost === '' ? undefined : Number(form.cost); if (cost !== undefined && cost < 0) { setError('费用不能小于 0'); return }
-    const template: ObjectTemplate = isNew ? { id: uid(), name, lifecycleType: type, defaultRules: newRules, createdAt: nowIso(), updatedAt: nowIso(), isBuiltIn: false } : selected!
-    const input: LifecycleRecordInput = { date: form.date, cost, notes: form.notes.trim() || undefined, quantity: Number(form.quantity) || 1, stockUnit: form.stockUnit || '份', currentStock: form.currentStock === '' ? undefined : Number(form.currentStock), serviceProvider: form.serviceProvider.trim() || undefined, expiryDate: form.expiryDate || undefined, autoRenew: form.autoRenew, purchasePrice: cost, warrantyEndsAt: form.warrantyEndsAt || undefined, model: form.model.trim() || undefined, location: form.location.trim() || undefined, action: form.action }
-    onCreated(app.saveLifecycleRecord(template, input, isNew))
+  const app = useAppData(); const items = useMemo(() => [...app.data.items].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN')), [app.data.items])
+  const [selectedId, setSelectedId] = useState(NEW); const [name, setName] = useState(''); const [type, setType] = useState<LifecycleType>('consumable'); const [rules, setRules] = useState<LifecycleRules>(defaultRules('consumable')); const [unit, setUnit] = useState('份'); const [form, setForm] = useState(blank); const [rulesOpen, setRulesOpen] = useState(false); const [error, setError] = useState('')
+  const isNew = selectedId === NEW; const item = items.find(candidate => candidate.id === selectedId); const activeType = item?.lifecycleType ?? type; const activeRules = item?.rules ?? rules
+  const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm(previous => ({ ...previous, [key]: value }))
+  const choose = (id: string) => { const next = items.find(candidate => candidate.id === id); setSelectedId(id); setForm({ ...blank(), autoRenew: next?.lifecycleState?.autoRenew ?? false, action: next?.rules.kind === 'durable' && next.rules.trackMaintenance && !next.rules.trackUsage ? 'maintenance' : 'usage' }); setError('') }
+  const changeType = (next: LifecycleType) => { setType(next); setRules(defaultRules(next)); setForm(blank()); setRulesOpen(false) }
+  const recordInput = (): LifecycleRecordInput => ({ date: form.date, cost: form.cost === '' ? undefined : Number(form.cost), notes: form.notes.trim() || undefined, quantity: form.quantity === '' ? undefined : Number(form.quantity), serviceProvider: form.serviceProvider.trim() || undefined, expiryDate: form.expiryDate || undefined, autoRenew: form.autoRenew, action: form.action })
+  const validateRecord = () => {
+    if (!form.date) return '请选择本次日期'
+    if (form.cost !== '' && (!(Number(form.cost) >= 0) || !Number.isFinite(Number(form.cost)))) return '费用不能小于 0'
+    if (form.quantity !== '' && (!(Number(form.quantity) > 0) || !Number.isFinite(Number(form.quantity)))) return '补货数量必须大于 0，或留空'
+    if (activeType === 'renewal' && !form.expiryDate) return '请填写当前到期日期'
+    if (!isNew && activeType === 'durable' && activeRules.kind === 'durable' && !activeRules.trackUsage && !activeRules.trackMaintenance) return '该物品尚未开启使用或维护追踪，请先在详情中编辑规则'
+    return ''
   }
-  return <div className="page form-page quick-add"><header className="form-header"><Button variant="ghost" onClick={onCancel}><ArrowLeft size={18} />取消</Button><span>快速录入</span><small>单页</small></header>
-    <section className="form-section"><div className="form-title"><span>NEW RECORD</span><h1>记录这一次</h1><p>选择已有对象即可沿用规则；新对象只需设置一次。</p></div>
-      <div className="identity-row"><Field label="对象名称" required>{isNew ? <><input autoFocus value={newName} maxLength={60} onChange={e => setNewName(e.target.value)} placeholder="请输入名称" /><button type="button" className="text-link" onClick={() => choose(templates[0]?.id ?? NEW)}>返回选择已有对象</button></> : <select value={selectedId} onChange={e => choose(e.target.value)}>{templates.map(t => <option value={t.id} key={t.id}>{t.name}</option>)}<option value={NEW}>＋ 新增对象</option></select>}</Field>
-        <Field label="生命周期类型" required><select value={type} disabled={!isNew} onChange={e => changeType(e.target.value as LifecycleType)}>{lifecycleOrder.map(id => <option value={id} key={id}>{lifecycleTypes[id].name}</option>)}</select>{!isNew && <small>此类型继承自“{selected?.name}”的既有设置</small>}</Field></div>
-      {!isNew && <button type="button" className="new-object-link" onClick={() => choose(NEW)}>＋ 新增对象</button>}
-      <div className="type-info"><strong>{lifecycleTypes[type].description}</strong><span>{lifecycleTypes[type].examples}</span></div>
-      <div className="record-fields"><h2>本次数据</h2><Field label={lifecycleTypes[type].dateLabel} required><input type="date" value={form.date} onChange={e => set('date', e.target.value)} /></Field>
-        {type === 'consumable' && <><div className="field-row"><Field label="本次补货数量"><input type="number" min="0.01" step="any" value={form.quantity} onChange={e => set('quantity', e.target.value)} /></Field><Field label="数量单位"><input maxLength={8} value={form.stockUnit} onChange={e => set('stockUnit', e.target.value)} placeholder="袋、盒、卷、包" /></Field></div><Field label="当前剩余库存"><input type="number" min="0" step="any" value={form.currentStock} onChange={e => set('currentStock', e.target.value)} placeholder="可选；留空则按补货量增加" /></Field></>}
-        {type === 'recurringActivity' && <Field label="地点或服务商"><input value={form.serviceProvider} onChange={e => set('serviceProvider', e.target.value)} placeholder="可选" /></Field>}
-        {type === 'durable' && item && <Field label="本次操作"><select value={form.action} onChange={e => set('action', e.target.value as Form['action'])}>{rules.kind === 'durable' && rules.trackUsage && <option value="usage">使用一次</option>}{rules.kind === 'durable' && rules.trackMaintenance && <option value="maintenance">已维护</option>}<option value="record">编辑基本信息</option></select></Field>}
-        {type === 'durable' && (!item || form.action === 'record') && <><Field label="购买价格"><input type="number" min="0" value={form.cost} onChange={e => set('cost', e.target.value)} placeholder="可选" /></Field><div className="field-row"><Field label="保修截止日期"><input type="date" value={form.warrantyEndsAt} onChange={e => set('warrantyEndsAt', e.target.value)} /></Field><Field label="型号"><input value={form.model} onChange={e => set('model', e.target.value)} placeholder="可选" /></Field></div><Field label="放置位置或用途"><input value={form.location} onChange={e => set('location', e.target.value)} placeholder="可选" /></Field></>}
-        {type === 'renewal' && <><Field label="当前到期日期" required><input type="date" value={form.expiryDate} onChange={e => set('expiryDate', e.target.value)} /></Field><label className="check-field"><input type="checkbox" checked={form.autoRenew} onChange={e => set('autoRenew', e.target.checked)} /><span>自动续期</span></label></>}
-        {type !== 'durable' && <Field label={type === 'consumable' ? '本次购买价格' : '本次费用'}><input type="number" min="0" value={form.cost} onChange={e => set('cost', e.target.value)} placeholder="可选" /></Field>}
-        <Field label="备注"><textarea rows={3} maxLength={500} value={form.notes} onChange={e => set('notes', e.target.value)} placeholder="可选" /></Field></div>
-      <div className="rules-panel"><button type="button" className="rules-toggle" onClick={() => setRulesOpen(v => !v)}><span><strong>当前规则</strong><small>{isNew ? '新对象将使用以下默认设置' : `使用“${selected?.name}”的默认设置`}</small></span><ChevronDown size={18} className={rulesOpen ? 'open' : ''} /></button><p>{ruleSummary(rules)}</p>{rulesOpen && (isNew ? <div className="rules-fields"><LifecycleRulesFields rules={newRules} onChange={setNewRules} /></div> : <Button variant="secondary" onClick={() => setEditingRules(true)}><Edit3 size={16} />编辑默认规则</Button>)}</div>
+  const submit = () => {
+    const validation = validateRecord(); if (validation) { setError(validation); return }
+    if (!isNew && item) { if (app.addActivity(item.id, recordInput())) onCreated(item.id); return }
+    const trimmed = name.trim(); if (!trimmed) { setError('请输入物品名称'); return }
+    if (items.some(candidate => candidate.name.trim().toLocaleLowerCase() === trimmed.toLocaleLowerCase())) { setError('已有同名物品，请直接选择它记录活动'); return }
+    if (type === 'consumable' && !unit.trim()) { setError('请输入固定数量单位'); return }
+    const template = app.data.templates.find(candidate => candidate.lifecycleType === type); if (!template) { setError('找不到对应的类型模板'); return }
+    const input = recordInput()
+    const id = app.createItem({
+      name: trimmed, category: categoryFor(type), template, rules, unit: type === 'consumable' ? unit.trim() : undefined,
+      purchaseDate: type === 'durable' ? form.date : undefined,
+      purchasePrice: type === 'durable' && form.purchasePrice !== '' ? Number(form.purchasePrice) : undefined,
+      notes: type === 'durable' ? form.notes.trim() || undefined : undefined,
+      model: type === 'durable' ? form.model.trim() || undefined : undefined,
+      warrantyEndsAt: type === 'durable' ? form.warrantyEndsAt || undefined : undefined,
+      initialRecord: type === 'durable' ? undefined : input,
+    })
+    onCreated(id)
+  }
+  return <div className="page form-page quick-add"><header className="form-header"><Button variant="ghost" onClick={onCancel}><ArrowLeft size={18} />取消</Button><span>{isNew ? '添加物品' : '记录活动'}</span><small>单页</small></header>
+    <section className="form-section"><div className="form-title"><span>{isNew ? 'NEW ITEM' : 'NEW RECORD'}</span><h1>{isNew ? '建立一个物品' : `记录“${item?.name}”`}</h1><p>四个模板只提供初始规则；创建后，规则完全属于这个物品。</p></div>
+      <Field label="操作对象" required><select value={selectedId} onChange={event => choose(event.target.value)}><option value={NEW}>＋ 添加新物品</option>{items.map(candidate => <option value={candidate.id} key={candidate.id}>{candidate.name}</option>)}</select></Field>
+      {isNew && <div className="identity-row"><Field label="物品名称" required><input autoFocus value={name} maxLength={60} onChange={event => setName(event.target.value)} placeholder="请输入名称" /></Field><Field label="生命周期模板" required><select value={type} onChange={event => changeType(event.target.value as LifecycleType)}>{lifecycleOrder.map(id => <option value={id} key={id}>{lifecycleTypes[id].name}</option>)}</select></Field></div>}
+      <div className="type-info"><strong>{lifecycleTypes[activeType].description}</strong><span>{lifecycleTypes[activeType].examples}</span></div>
+      <div className="record-fields"><h2>{activeType === 'durable' && isNew ? '物品属性' : '本次数据'}</h2><Field label={lifecycleTypes[activeType].dateLabel} required><input type="date" value={form.date} onInput={event => set('date', event.currentTarget.value)} /></Field>
+        {activeType === 'consumable' && <><div className="field-row"><Field label="本次补货数量" hint="可留空；留空记录不参与平均数量计算"><input type="number" min="0.01" step="any" value={form.quantity} onChange={event => set('quantity', event.target.value)} /></Field>{isNew ? <Field label="固定数量单位" required><input maxLength={8} value={unit} onChange={event => setUnit(event.target.value)} placeholder="袋、盒、卷、包" /></Field> : <Field label="固定数量单位"><input value={item?.unit ?? ''} disabled /></Field>}</div></>}
+        {activeType === 'recurringActivity' && <Field label="地点或服务商"><input value={form.serviceProvider} onChange={event => set('serviceProvider', event.target.value)} placeholder="可选" /></Field>}
+        {activeType === 'durable' && isNew && <><div className="field-row"><Field label="购买价格"><input type="number" min="0" value={form.purchasePrice} onChange={event => set('purchasePrice', event.target.value)} placeholder="可选" /></Field><Field label="型号"><input value={form.model} onChange={event => set('model', event.target.value)} placeholder="可选" /></Field></div><Field label="保修截止日期"><input type="date" value={form.warrantyEndsAt} onInput={event => set('warrantyEndsAt', event.currentTarget.value)} /></Field></>}
+        {activeType === 'durable' && !isNew && activeRules.kind === 'durable' && (activeRules.trackUsage || activeRules.trackMaintenance) && <Field label="本次操作"><select value={form.action} onChange={event => set('action', event.target.value as Form['action'])}>{activeRules.trackUsage && <option value="usage">使用一次</option>}{activeRules.trackMaintenance && <option value="maintenance">已维护</option>}</select></Field>}
+        {activeType === 'durable' && !isNew && activeRules.kind === 'durable' && !activeRules.trackUsage && !activeRules.trackMaintenance && <p className="inline-hint">该物品尚未开启使用或维护追踪。请先进入详情编辑规则。</p>}
+        {activeType === 'renewal' && <><Field label="新的到期日期" required><input type="date" value={form.expiryDate} onInput={event => set('expiryDate', event.currentTarget.value)} /></Field><label className="check-field"><input type="checkbox" checked={form.autoRenew} onChange={event => set('autoRenew', event.target.checked)} /><span>自动续期</span></label></>}
+        {activeType !== 'durable' && <Field label={activeType === 'consumable' ? '本次购买价格' : '本次费用'}><input type="number" min="0" value={form.cost} onChange={event => set('cost', event.target.value)} placeholder="可选" /></Field>}
+        <Field label="备注"><textarea rows={3} maxLength={500} value={form.notes} onChange={event => set('notes', event.target.value)} placeholder="可选" /></Field></div>
+      {isNew && <div className="rules-panel"><button type="button" className="rules-toggle" onClick={() => setRulesOpen(open => !open)}><span><strong>初始规则</strong><small>创建后成为该物品的独立规则</small></span><ChevronDown size={18} className={rulesOpen ? 'open' : ''} /></button><p>{ruleSummary(rules)}</p>{rulesOpen && <div className="rules-fields"><LifecycleRulesFields rules={rules} onChange={setRules} /></div>}</div>}
+      {!isNew && <div className="rules-panel"><strong>当前规则</strong><p>{ruleSummary(activeRules)}</p><small className="muted">如需调整，请进入物品详情编辑规则。</small></div>}
       {error && <p className="form-error">{error}</p>}
-    </section><div className="form-footer"><Button onClick={submit}><Check size={18} />保存本次记录</Button></div>
-    {editingRules && selected && <RuleModal template={selected} onClose={() => setEditingRules(false)} onSave={next => { app.updateTemplate(next); setEditingRules(false) }} />}
+    </section><div className="form-footer"><Button onClick={submit}><Check size={18} />{isNew ? '创建物品' : '保存活动记录'}</Button></div>
   </div>
 }
-
-function RuleModal({ template, onClose, onSave }: { template: ObjectTemplate; onClose: () => void; onSave: (template: ObjectTemplate) => void }) { const [rules, setRules] = useState(template.defaultRules); return <div className="modal-backdrop"><form className="modal editor-modal" onSubmit={e => { e.preventDefault(); onSave({ ...template, defaultRules: rules }) }}><h3>编辑“{template.name}”的默认规则</h3><p>修改后将用于这个对象今后的状态计算。历史记录不会被修改。</p><LifecycleRulesFields rules={rules} onChange={setRules} /><div className="modal__actions"><Button type="button" variant="secondary" onClick={onClose}>取消</Button><Button type="submit">保存规则</Button></div></form></div> }
