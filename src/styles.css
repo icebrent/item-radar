@@ -222,6 +222,17 @@ dd { margin: 0; color: #333f38; font-weight: 600; font-size: 13px; overflow-wrap
 .timeline strong { font-size: 13px; }
 .timeline p { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
 .muted { color: var(--muted); font-size: 13px; }
+.trend-card { min-width: 0; overflow: hidden; }
+.trend-card--empty { min-height: 92px; display: flex; align-items: center; justify-content: center; text-align: center; }
+.trend-card--empty p { margin: 0; color: var(--muted); font-size: 12px; }
+.trend-card__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.trend-card__head h3 { margin: 0; font-size: 15px; }
+.trend-card__head span { color: var(--muted); font-size: 10px; white-space: nowrap; }
+.trend-chart { width: 100%; min-width: 0; height: 200px; margin-top: 8px; }
+.trend-summary { margin: 7px 0 0; padding-top: 11px; border-top: 1px solid var(--line); color: #536159; font-size: 11px; line-height: 1.5; }
+.trend-tooltip { display: grid; gap: 4px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); box-shadow: 0 8px 22px rgba(24,32,28,.12); color: var(--ink); font-size: 11px; }
+.trend-tooltip strong { font-size: 11px; }
+.trend-tooltip span { color: var(--muted); }
 
 /* History and settings */
 .activity-list { overflow: hidden; border: 1px solid var(--line); border-radius: 15px; background: #fff; }
