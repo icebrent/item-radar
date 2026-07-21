@@ -65,8 +65,7 @@ export interface ItemStatus {
   detailOnly?: boolean
 }
 
-export interface Settings { defaultRemindBeforeDays: number; defaultUnusedWarningDays: number }
-export interface AppData { schemaVersion: 3; items: Item[]; events: ItemEvent[]; templates: ObjectTemplate[]; settings: Settings }
+export interface AppData { schemaVersion: 3; items: Item[]; events: ItemEvent[]; templates: ObjectTemplate[] }
 
 export interface LifecycleRecordInput {
   date: string

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { AppData, CreateItemInput, Item, ItemEvent, LifecycleRecordInput, LifecycleRules, Settings } from '../models/types'
-import { freshData, isAppData, loadData, saveData } from '../services/storage'
+import type { AppData, CreateItemInput, Item, ItemEvent, LifecycleRecordInput, LifecycleRules } from '../models/types'
+import { freshData, isAppData, loadData, normalizeData, saveData } from '../services/storage'
 import { nowIso, uid } from '../utils/date'
 import { eventDescription, eventMetadata, eventTypeFor, rebuildItemState } from '../utils/events'
 
@@ -18,7 +18,6 @@ interface AppContextValue {
   updateEvent: (eventId: string, input: LifecycleRecordInput) => boolean
   deleteEvent: (eventId: string) => void
   deleteItem: (itemId: string) => void
-  updateSettings: (settings: Settings) => void
   importData: (value: unknown) => boolean
   clearAll: () => void
 }
@@ -96,10 +95,9 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     showToast('物品及其活动记录已删除', 'info', () => setData(previous => ({ ...previous, items: previous.items.some(candidate => candidate.id === itemId) ? previous.items : [...previous.items, item], events: [...itemEvents.filter(saved => !previous.events.some(event => event.id === saved.id)), ...previous.events] })))
   }
 
-  const updateSettings = (settings: Settings) => { setData(previous => ({ ...previous, settings })); showToast('设置已保存') }
-  const importData = (value: unknown) => { if (!isAppData(value)) { showToast('导入失败：只支持当前测试版数据格式', 'error'); return false } setData(value); showToast('数据导入成功'); return true }
+  const importData = (value: unknown) => { if (!isAppData(value)) { showToast('导入失败：只支持当前测试版数据格式', 'error'); return false } setData(normalizeData(value)); showToast('数据导入成功'); return true }
   const clearAll = () => { setData(freshData()); showToast('用户数据已清空，四个类型模板已保留', 'info') }
-  const value = useMemo(() => ({ data, toast, showToast, dismissToast: () => setToast(undefined), createItem, addActivity, updateItem, updateRules, updateEvent, deleteEvent, deleteItem, updateSettings, importData, clearAll }), [data, toast, showToast])
+  const value = useMemo(() => ({ data, toast, showToast, dismissToast: () => setToast(undefined), createItem, addActivity, updateItem, updateRules, updateEvent, deleteEvent, deleteItem, importData, clearAll }), [data, toast, showToast])
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
 }
 

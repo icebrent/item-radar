@@ -6,19 +6,23 @@ const KEY_V3 = 'item-radar:data:v3'
 export function isAppData(value: unknown): value is AppData {
   if (!value || typeof value !== 'object') return false
   const data = value as Partial<AppData>
-  return data.schemaVersion === 3 && Array.isArray(data.items) && Array.isArray(data.events) && Array.isArray(data.templates) && !!data.settings
+  return data.schemaVersion === 3 && Array.isArray(data.items) && Array.isArray(data.events) && Array.isArray(data.templates)
     && data.items.every(item => !!item && typeof item.id === 'string' && typeof item.name === 'string' && !!item.rules && item.rules.kind === item.lifecycleType)
     && data.events.every(event => !!event && typeof event.id === 'string' && typeof event.itemId === 'string' && typeof event.date === 'string' && typeof event.createdAt === 'string')
 }
 
 export function freshData(): AppData {
-  return { schemaVersion: 3, items: [], events: [], templates: builtInTemplates(), settings: { defaultRemindBeforeDays: 7, defaultUnusedWarningDays: 60 } }
+  return { schemaVersion: 3, items: [], events: [], templates: builtInTemplates() }
+}
+
+export function normalizeData(data: AppData): AppData {
+  return { schemaVersion: 3, items: data.items, events: data.events, templates: data.templates }
 }
 
 export function loadData(): AppData {
   const raw = localStorage.getItem(KEY_V3)
   if (!raw) return freshData()
-  try { const parsed = JSON.parse(raw); return isAppData(parsed) ? parsed : freshData() }
+  try { const parsed = JSON.parse(raw); return isAppData(parsed) ? normalizeData(parsed) : freshData() }
   catch { return freshData() }
 }
 
