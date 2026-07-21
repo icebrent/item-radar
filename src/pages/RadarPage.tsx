@@ -1,5 +1,5 @@
-import { ArrowRight, Check, PackagePlus, RefreshCw } from 'lucide-react'
-import { useMemo } from 'react'
+import { ArrowRight, Check, ChevronDown, Minus, PackagePlus, Plus, RefreshCw } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import type { ItemStatus, Severity } from '../models/types'
 import { useAppData } from '../hooks/useAppData'
 import { actionableStatuses, averageCost, usageTracker } from '../utils/status'
@@ -14,6 +14,8 @@ const groups: { title: string; severities: Severity[] }[] = [
 
 export function RadarPage({ onOpenItem }: { onOpenItem: (id: string) => void }) {
   const { data, completeMaintenance, replaceConsumable, changeSpare, useOnce, renewItem } = useAppData()
+  const [heroExpanded, setHeroExpanded] = useState(false)
+  const [expandedStatusId, setExpandedStatusId] = useState<string | null>(null)
   const rows = useMemo(
     () => data.items.filter(i => !i.archivedAt).flatMap(item => actionableStatuses(item, data.templates.find(t => t.id === item.templateId)).map(status => ({ item, status }))),
     [data.items, data.templates],
@@ -34,9 +36,12 @@ export function RadarPage({ onOpenItem }: { onOpenItem: (id: string) => void }) 
   }
 
   return <div className="page radar-page">
-    <header className="radar-hero">
-      <div><span className="eyebrow">LIFE RADAR</span><h1>现在需要处理什么</h1><p>只关注正在变化、需要你行动的物品。</p></div>
-      <div className="attention-count"><strong>{rows.length}</strong><span>项需关注</span></div>
+    <header className={`radar-hero ${heroExpanded ? 'radar-hero--expanded' : ''}`}>
+      <button className="radar-hero__summary" type="button" aria-expanded={heroExpanded} aria-controls="radar-tool-description" onClick={() => setHeroExpanded(open => !open)}>
+        <span className="radar-hero__title"><span className="eyebrow">ITEM RADAR</span><strong>物品雷达</strong></span>
+        <span className="radar-hero__controls"><span className="attention-count"><strong>{rows.length}</strong><span>项需关注</span></span><span className="hero-toggle" aria-hidden="true">{heroExpanded ? <Minus size={19} /> : <Plus size={19} />}</span></span>
+      </button>
+      {heroExpanded && <div className="radar-hero__description" id="radar-tool-description"><h1>现在需要处理什么</h1><p>只关注正在变化、需要你行动的物品。</p></div>}
     </header>
     {rows.length === 0
       ? <EmptyState title="暂时没有需要处理的物品。" description="所有追踪状态都在正常范围内。" />
@@ -47,14 +52,22 @@ export function RadarPage({ onOpenItem }: { onOpenItem: (id: string) => void }) 
           <div className="section-heading"><h2>{group.title}</h2><span>{items.length}</span></div>
           <div className="radar-grid">{items.map(({ item, status }) => {
             const value = status.type === 'usage' ? averageCost(item, 'usageCount') : undefined
-            return <article className={`status-card status-card--${status.severity}`} key={status.id}>
-              <div className="status-card__top"><span className="category-icon"><CategoryIcon category={item.category} /></span><div><h3>{item.name}</h3><SeverityBadge severity={status.severity} /></div></div>
-              <h4>{status.title}</h4><p>{status.reason}</p>
-              {value && usageTracker(item) && <div className="cost-note">平均每次使用成本 {currency(value)}</div>}
-              <div className="card-actions">
-                <Button onClick={() => act(status, item.id)}>{status.suggestedAction === '已完成' ? <Check size={16} /> : status.suggestedAction === '已补货' ? <PackagePlus size={16} /> : status.suggestedAction === '已更换' ? <RefreshCw size={16} /> : status.suggestedAction === '使用一次' ? <Check size={16} /> : <ArrowRight size={16} />}{status.suggestedAction}</Button>
-                <Button variant="ghost" onClick={() => onOpenItem(item.id)}>查看详情</Button>
-              </div>
+            const expanded = expandedStatusId === status.id
+            const contentId = `status-card-content-${status.id}`
+            return <article className={`status-card status-card--${status.severity} ${expanded ? 'status-card--expanded' : ''}`} key={status.id}>
+              <button className="status-card__summary" type="button" aria-expanded={expanded} aria-controls={contentId} onClick={() => setExpandedStatusId(current => current === status.id ? null : status.id)}>
+                <span className="category-icon status-card__icon"><CategoryIcon category={item.category} size={19} /></span>
+                <span className="status-card__summary-content"><span className="status-card__name">{item.name}</span><span className="status-card__headline"><strong>{status.title}</strong><span>{status.reason}</span></span></span>
+                <ChevronDown className="status-card__chevron" size={18} aria-hidden="true" />
+              </button>
+              {expanded && <div className="status-card__details" id={contentId}>
+                <SeverityBadge severity={status.severity} />
+                {value && usageTracker(item) && <div className="cost-note">平均每次使用成本 {currency(value)}</div>}
+                <div className="card-actions">
+                  <Button onClick={() => act(status, item.id)}>{status.suggestedAction === '已完成' ? <Check size={16} /> : status.suggestedAction === '已补货' ? <PackagePlus size={16} /> : status.suggestedAction === '已更换' ? <RefreshCw size={16} /> : status.suggestedAction === '使用一次' ? <Check size={16} /> : <ArrowRight size={16} />}{status.suggestedAction}</Button>
+                  <Button variant="ghost" onClick={() => onOpenItem(item.id)}>查看详情</Button>
+                </div>
+              </div>}
             </article>
           })}</div>
         </section>
