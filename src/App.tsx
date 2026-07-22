@@ -18,5 +18,5 @@ export default function App() {
   else if (page === 'add') content = <AddItemPage onCancel={() => navigate('items')} onCreated={openItem} />
   else if (page === 'history') content = <HistoryPage onOpenItem={openItem} />
   else content = <SettingsPage />
-  return <Layout page={page} viewKey={detailId ? `detail:${detailId}` : page} onNavigate={navigate}>{content}</Layout>
+  return <Layout page={page} onNavigate={navigate}>{content}</Layout>
 }
