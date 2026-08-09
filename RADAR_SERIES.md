@@ -1,0 +1,440 @@
+# Radar Series Specification
+
+本文件定义 Radar 系列应用的公共视觉语言、导航预期、交互 primitive 和反馈规则。它面向未来 Radar App 的设计、实现与 Codex 执行，不要求现有项目共享代码，也不覆盖任何产品领域模型。
+
+## 1. 规范语义与参考层级
+
+本文使用以下规范词：
+
+- **MUST**：系列身份、基础体验或用户预期所必需。偏离即视为不符合系列规范。
+- **SHOULD**：默认应遵守；只有明确的领域或可用性理由才能偏离，并应记录原因。
+- **OPTIONAL**：系列认可的公共能力，但不是每个 App 都必须提供。
+- **DOMAIN-SPECIFIC**：由具体产品领域决定，不得为统一而强制复制或合并。
+
+实现参考优先级：
+
+1. `item-radar-app` 是 canonical implementation reference，主要用于视觉语言、页面结构和常规移动端交互。
+2. `time-radar-app` 补充时间可视化、Quick Add、Bottom Sheet、复杂 pointer/selection 和 ICS 集成经验。
+
+Reference code 是证据，不是规范本身。实现中出现的颜色值、动画时长、页面数量或组件 API，只有在本文明确标记后才具有相应约束力。
+
+## 2. Series identity
+
+### 2.1 核心体验
+
+- **MUST**：Radar Series 的产品身份是从持续变化的数据、对象或时间状态中，突出当前值得关注的状态、变化与可执行行动。
+- **MUST**：应用以“需要关注的对象或变化”为首页核心，而不是把原始数据表作为首页。
+- **MUST**：这一产品身份不规定首页必须使用相同的卡片列表。时间轴、图形或其他领域可视化可以成为首页主体，只要它们服务于“当前值得关注什么”的核心目的。
+- **MUST**：信息层级应稳定表现为“系列/页面身份 → 当前重点 → 对象或事件 → 次要解释 → 可执行动作”。
+- **MUST**：移动端优先，触控操作、窄屏阅读和底部安全区不能作为桌面布局的附带适配。
+- **MUST**：同一 primitive 在不同 Radar App 中应具有相同的基础行为和用户预期，即使内部代码不共享。
+- **SHOULD**：界面保持安静、紧凑、数据优先；强调色用于导航、主动作和状态线索，不用于大面积装饰。
+- **SHOULD**：桌面端延续移动端信息架构，可增加宽度、列数或侧边导航，但不应变成另一套产品。
+
+## 3. Visual System
+
+### 3.1 Typography
+
+- **MUST**：使用清晰的系统无衬线字体栈，并提供中文系统字体回退。
+- **MUST**：正文、标签、辅助文字和标题必须通过字号、字重与颜色共同建立层级，不能只靠颜色区分。
+- **MUST**：表单控件在移动端的有效字号不得低于 `16px`，避免浏览器自动缩放并保证可读性。
+- **SHOULD**：页面主标题使用约 `27–30px`、紧凑行高和轻微负字距；卡片标题约 `14–18px`；正文约 `13–14px`；辅助信息约 `10–12px`。
+- **SHOULD**：英文 eyebrow 使用小字号、较高字重与增加字距，作为系列/章节标签，而不是主要内容。
+
+当前 reference value：`Inter, "Noto Sans SC", system-ui, sans-serif`。字体名称和每一级精确像素值属于参考实现，不是独立的 **MUST**。
+
+### 3.2 Color roles
+
+- **MUST**：每个 App 定义以下语义角色：`background`、`surface`、`text-primary`、`text-muted`、`border`、`accent`、`accent-strong`、`accent-soft`、`danger`、`danger-soft`、`warning`、`info`、`success`。
+- **MUST**：危险、错误、警告和成功状态不得仅依赖色相；需要同时提供文字、图标、边框或形状线索。
+- **MUST**：危险操作始终使用 danger role，不得复用普通 accent 造成语义混淆。
+- **SHOULD**：单个 App 使用一个主要 accent family，并保持导航、主按钮、focus ring 和关键状态的角色一致。
+- **SHOULD**：页面背景采用低对比中性色，主要内容放在浅色 surface 上；边框比阴影承担更多结构分隔职责。
+- **OPTIONAL**：不同 Radar App 可以拥有不同 accent。Item Radar 当前绿色、Time Radar 当前蓝色都是允许的产品识别色，不要求统一为相同 hex。
+
+当前 reference intent：背景接近浅灰绿、surface 接近白色、正文接近深墨色、muted 为中灰。具体 hex 仅用于实现对照。
+
+### 3.3 Spacing and layout
+
+- **MUST**：页面内容与屏幕边缘保留稳定 padding，且任何主内容都不得被固定导航、Toast 或安全区遮挡。
+- **MUST**：应用必须处理 `safe-area-inset-top/right/bottom/left` 中与其固定 UI 有关的方向。
+- **MUST**：窄屏不得出现非领域所需的横向页面滚动。时间轴等领域画布如需横向表达，应在局部容器内明确处理。
+- **SHOULD**：基础 spacing 使用约 `4px` 的倍数关系，常用间距落在 `8 / 12 / 16 / 20 / 24 / 32px`。
+- **SHOULD**：移动端页面水平 padding 约 `16px`；极窄屏可降至约 `13px`。
+- **SHOULD**：常规内容最大宽度约 `960px` 并居中；长表单可收窄到约 `700px`；详情内容可收窄到约 `800px`。
+- **SHOULD**：桌面端可以把列表扩为两列，但阅读顺序和操作优先级必须与移动端一致。
+
+这些数值是当前稳定 reference range。具体断点和每处 margin 不应被提升为硬约束。
+
+### 3.4 Surface, border, radius and shadow
+
+- **MUST**：同层级 surface 应使用一致的背景、边框和圆角语言。
+- **SHOULD**：常规卡片以浅色 surface、细边框和低强度阴影为默认；只有浮层、Toast、强调 hero 或悬浮菜单使用更明显阴影。
+- **SHOULD**：控件 radius 约 `9–12px`，卡片约 `14–18px`，Dialog/Sheet 可约 `17–24px`。
+- **SHOULD**：胶囊形状只用于 badge、segmented control、状态点或明确的圆形主动作，不应成为所有控件的默认形状。
+- **OPTIONAL**：状态卡可以用左边框、soft background 或 badge 表达严重度；具体形式由信息密度决定。
+
+### 3.5 Icons
+
+- **MUST**：图标必须来自一致的线性图标语言；同层级图标保持相近 stroke 和尺寸。
+- **MUST**：只有图标而没有可见文字的按钮必须有可访问名称。
+- **SHOULD**：常规导航图标约 `22px`，突出添加动作可约 `26px`，内联操作约 `14–18px`。
+- **SHOULD**：图标辅助识别，不替代危险操作、状态或复杂概念的文字说明。
+- **OPTIONAL**：对象类别可以使用带 soft accent surface 的图标容器。
+
+### 3.6 Responsive behavior
+
+- **MUST**：以 `320px` 为最小布局宽度进行容错，并在常见窄屏验证无横向溢出。
+- **MUST**：移动端固定 Bottom Navigation；桌面端不得让同一导航遮挡内容。
+- **SHOULD**：约 `700px` 以上可转换为左侧 rail，并增加页面 padding 或网格列数。
+- **SHOULD**：多列表单在窄屏堆叠，但紧密关联且仍可读的短字段可以保持双列。
+- **OPTIONAL**：更宽桌面可使用领域特有的多栏或时间轴布局。
+
+## 4. Motion System
+
+### 4.1 General principles
+
+- **MUST**：动画用于解释状态变化、层级关系和操作反馈，不得延迟主要任务。
+- **MUST**：实现 `prefers-reduced-motion: reduce`；非必要 transition、animation 和 smooth scrolling 必须停用或改为即时。
+- **MUST**：隐藏的浮层不得继续接收 pointer 或键盘交互。
+- **SHOULD**：微交互快速克制。当前推荐范围：press/hover `100–160ms`，backdrop `160–200ms`，Sheet/Dialog 位移 `180–240ms`。
+- **SHOULD**：使用标准 ease-out 进入、ease-in 或更短时长退出；同一 primitive 在系列中使用同一方向和大致节奏。
+- **SHOULD**：普通一级页面切换不使用装饰性整页转场，除非未来有经过验证的系列方案。
+
+具体 `120ms`、`180ms`、`220ms` 是当前 reference value，不是 **MUST**。
+
+### 4.2 Press and expandable content
+
+- **SHOULD**：可点击按钮提供轻微 press feedback；当前 reference 为约 `scale(.98)`。
+- **SHOULD**：展开图标在约 `160–200ms` 内旋转，内容出现不得造成不可预测的页面跳跃。
+- **MUST**：展开按钮使用 `aria-expanded`，并在存在独立内容容器时使用 `aria-controls`。
+- **OPTIONAL**：复杂领域图形可以有 hover、selection 和 tooltip transition，但必须支持键盘或等价触控路径。
+
+### 4.3 Overlay motion
+
+- **SHOULD**：Bottom Sheet 从底部进入，backdrop 同步淡入；关闭方向与打开相反。
+- **SHOULD**：Dialog 以淡入配合轻微 scale/translate 表达居中浮层，不使用长距离移动。
+- **SHOULD**：Toast 采用短距离淡入/位移；出现和消失不能推动页面布局。
+- **OPTIONAL**：drag-to-dismiss。只有实现明确阈值、取消手势和可访问替代路径时才启用。
+
+## 5. Navigation Behavior
+
+### 5.1 Bottom Navigation
+
+- **MUST**：Bottom Navigation 代表一级目的地；不能用它承载临时筛选或详情层级。
+- **MUST**：当前目的地具有可见 active 状态和 `aria-current="page"`。
+- **MUST**：切换到不同一级目的地后，目标页主滚动容器回到顶部。
+- **SHOULD**：再次点击当前一级目的地时，如果页面已滚动，应回到顶部。
+- **SHOULD**：移动端固定在底部，桌面端可转换为左侧 rail；两种形态保持相同目的地、顺序和 active 语义。
+- **OPTIONAL**：中间突出显示的 Add action。只有“新增”是跨页面高频主任务时使用。
+- **DOMAIN-SPECIFIC**：入口数量、名称、图标和目标页面。Time Radar 的三入口与 Item Radar 的五入口都可以符合规范。
+
+滚动返回可以即时完成；若使用 smooth scrolling，必须尊重 reduced motion。具体滚动动画仍属于 **SHOULD** 层级，不应阻止顶部归位这一 **MUST** 结果。
+
+这里的 scroll reset 只作用于页面级主滚动容器，不得顺带重置领域内部的 scroll、zoom、selection 或 viewport。Time Radar 的横向时间轴位置、时间尺度和 selection 等属于 **DOMAIN-SPECIFIC** 状态；除非对应领域规则明确要求，否则一级页面切换回顶不能改变这些状态。
+
+### 5.2 Detail and back behavior
+
+- **MUST**：详情返回应回到用户进入详情时的来源一级页面，而不是固定跳到某个列表。
+- **MUST**：返回后恢复来源页与任务相关的筛选、分段选择和展开上下文。
+- **SHOULD**：恢复来源列表的滚动位置，尤其当用户从长列表中进入详情时。
+- **SHOULD**：进入一个新的详情对象时从详情顶部开始。
+- **OPTIONAL**：把页面与详情状态映射到 URL/browser history。即使不使用路由库，也必须提供等价、可预测的应用内返回。
+
+### 5.3 State retention
+
+- **SHOULD**：短期 UI 状态在“列表 → 详情 → 返回”任务链中保留。
+- **SHOULD**：切换到无关一级页面后，临时展开状态可以重置；搜索或筛选是否跨 tab 保留由任务成本决定。
+- **DOMAIN-SPECIFIC**：时间轴模式、生命周期筛选、图例展开等状态的持久化范围。
+
+## 6. Interaction Primitives
+
+所有 overlay primitive 的可访问性契约优先于当前 reference implementation。
+
+### 6.1 Button
+
+Visual contract：
+
+- **MUST**：至少提供 primary、secondary 和 danger 语义；ghost 作为 **OPTIONAL** 低强调变体。
+- **MUST**：同一页面只能有清晰的主要动作层级，danger 不得伪装成普通 primary。
+- **SHOULD**：常规最小高度约 `40px`，关键表单提交约 `44–48px`。
+- **SHOULD**：文字与图标间距约 `6–8px`。
+
+Behavior contract：
+
+- **MUST**：disabled 状态不可触发，并同时具有视觉与语义状态。
+- **MUST**：异步提交必须防止重复触发，并提供进行中反馈。
+- **SHOULD**：按压反馈快速且不造成布局移动。
+
+### 6.2 IconButton
+
+- **MUST**：具有 `aria-label`；可见 tooltip/title 是 **SHOULD**。
+- **SHOULD**：触控区域至少约 `40×40px`，即使图标本身更小。
+- **MUST**：关闭、返回、更多等常见图标保持系列一致语义。
+
+### 6.3 Bottom Navigation
+
+- **MUST**：为独立 `nav` landmark，带主导航可访问名称。
+- **MUST**：固定区域和内容区域同时考虑 bottom safe area。
+- **MUST**：按钮标签在默认状态下可见；不能只依赖图标猜测目的地。
+- **SHOULD**：active 状态通过颜色加字重或 surface 共同表达。
+
+### 6.4 Drawer / Bottom Sheet
+
+Visual contract：
+
+- **MUST**：从视口边缘进入，并有区分背景层级的 backdrop。
+- **MUST**：底部 Sheet 处理 bottom safe area，内容超高时仅 Sheet 内容区滚动。
+- **SHOULD**：顶部提供标题和明确关闭按钮；grabber 只是视觉/手势提示，不能成为唯一关闭方式。
+
+Behavior contract：
+
+- **MUST**：打开后锁定背景 body scroll。
+- **MUST**：焦点进入 Sheet，Tab 焦点保持在浮层内，关闭后恢复到触发控件。
+- **MUST**：支持 `Escape` 关闭，除非关闭会绕过强制决策。
+- **SHOULD**：点击 backdrop 关闭非破坏性、无未保存变更的 Sheet。
+- **MUST**：存在未保存变更时，backdrop、Escape、导航和关闭按钮使用同一离开策略；不得静默丢弃重要输入。
+- **OPTIONAL**：drag-to-dismiss。
+
+### 6.5 Dialog
+
+Visual contract：
+
+- **MUST**：居中浮层、明确标题、有限宽度、可滚动高度和 backdrop。
+- **MUST**：动作区清晰区分取消与确认；破坏性确认使用 danger role。
+- **SHOULD**：确认动作位于阅读顺序末端；长表单使用 Sheet 或 Page，而不是不断增高的 Dialog。
+
+Behavior contract：
+
+- **MUST**：使用 `role="dialog"`、`aria-modal="true"` 和可访问标题。
+- **MUST**：实现初始焦点、focus trap、`Escape`、body scroll lock 和关闭后的 focus restore。
+- **SHOULD**：点击 backdrop 等同取消；存在未保存输入时遵循统一离开策略。
+- **MUST**：不得使用浏览器原生 `alert()` / `confirm()` 代替系列 Dialog，除非运行环境无法渲染应用 UI。
+
+### 6.6 Toast
+
+Visual contract：
+
+- **MUST**：浮于内容之上且不改变页面布局；不得被 Bottom Navigation 或 safe area 遮挡。
+- **MUST**：支持 success、error、info 语义；颜色之外提供清楚文本。
+- **SHOULD**：移动端位于 Bottom Navigation 上方，桌面端位于不遮挡主要任务的位置。
+
+Behavior contract：
+
+- **MUST**：提供合适的 live-region 语义；普通反馈使用 status，需立即关注的错误可使用 alert。
+- **MUST**：用户可以关闭非瞬时 Toast。
+- **SHOULD**：普通 Toast 约 `4–6s` 自动消失；包含 Undo 或需要阅读的内容时允许更长或暂停计时。
+- **OPTIONAL**：Undo action。只有操作真正可逆且恢复逻辑可靠时提供，不要求所有 Toast 具有 Undo。
+
+### 6.7 EmptyState
+
+- **MUST**：解释当前为空的含义，不能只显示“暂无数据”。
+- **SHOULD**：当存在明确下一步时提供一个主 action；纯状态型空结果可以不提供 action。
+- **SHOULD**：视觉上使用低强调 surface、说明文字和可选图标，但不能比真实数据状态更抢眼。
+- **OPTIONAL**：插图、图标、重试、清除筛选或创建入口。
+- `action`、`className` 等 React prop 形态属于实现细节，不属于规范。
+
+### 6.8 Form controls
+
+- **MUST**：每个输入具有可见 label 或等价的明确可访问名称；placeholder 不能替代 label。
+- **MUST**：必填、hint、error 和 disabled 状态具有一致语义与视觉角色。
+- **MUST**：校验失败时保留用户输入，显示字段附近的可操作错误，并把焦点或视线引导到首个错误。
+- **MUST**：日期、数字和领域单位的校验在提交前完成；服务端/外部集成错误应与字段错误区分。
+- **SHOULD**：输入最小高度约 `44px`；相互独立的字段在窄屏堆叠。
+- **SHOULD**：长表单的主要提交动作在移动端保持易达，但不得遮挡最后一个字段。
+
+### 6.9 Destructive confirmation
+
+- **MUST**：不可逆或高影响操作在执行前使用系列 Dialog 明确对象、影响范围和确认动作。
+- **MUST**：确认按钮使用具体动词，例如“删除记录”而非“确定”。
+- **MUST**：取消为安全默认路径；不得把危险动作放在键盘默认提交路径上。
+- **SHOULD**：可可靠撤销的轻量删除可以执行后提供 Undo，但这不会自动取消高影响操作的事前确认要求。
+
+### 6.10 Expandable card
+
+- **MUST**：整个明确的 summary 区域可操作，并使用 `aria-expanded`。
+- **MUST**：展开内容仍属于同一卡片，不得让用户误以为进入新页面。
+- **SHOULD**：一次只展开一个同级卡片，除非比较多个对象是明确任务。
+- **SHOULD**：展开后保持标题可见，避免不必要的自动滚动。
+- **DOMAIN-SPECIFIC**：展开内容、状态计算、时间段 selection 和图表交互。
+
+## 7. Feedback Rules
+
+### 7.1 Success and error
+
+- **SHOULD**：成功保存使用非阻塞 Toast；如果结果在当前界面已立即可见，可以使用更轻的确认。
+- **MUST**：用户可修复的输入错误显示在相关字段或表单内，不应只显示 Toast。
+- **MUST**：全局、存储、解析或网络错误提供清楚原因和可执行下一步；不得吞掉错误。
+- **SHOULD**：长时间异步任务显示 loading 状态并禁用重复触发。
+
+### 7.2 Undo
+
+- **OPTIONAL**：Toast 可以承载 Undo。
+- **MUST**：提供 Undo 时，恢复内容必须完整，包括关联记录和派生状态。
+- **SHOULD**：Undo 窗口与 Toast 生命周期一致，并在成功撤销后提供明确结果。
+
+Item Radar 的删除物品 Undo 是参考实现；Time Radar 不需要为了系列一致而给所有删除增加 Undo。
+
+### 7.3 Import and export
+
+- **MUST**：导入前验证文件格式与 schema；无效文件不能部分覆盖当前数据。
+- **MUST**：会覆盖现有数据的导入，在读取并验证文件后、实际写入前使用系列 Dialog 确认影响。
+- **SHOULD**：导入失败说明是 JSON 解析、schema 不兼容还是存储失败。
+- **SHOULD**：导入控件在取消或完成后清空 file input，允许再次选择同一文件。
+- **SHOULD**：导出无需确认；成功下载可使用轻量反馈。
+
+### 7.4 Empty and validation states
+
+- **MUST**：首次使用、筛选无结果、加载失败和真实空数据使用不同文案。
+- **SHOULD**：筛选无结果优先提供清除筛选；首次使用优先提供创建入口。
+- **MUST**：外部数据 loading、empty、error 和 stale snapshot 不能混为一个状态。
+
+## 8. Page / Sheet / Dialog selection
+
+容器选择应先依据本节的任务复杂度、上下文连续性和可用性判断。当 reference implementation 当前使用的容器与新任务的合理选择不同时，**SHOULD** 以任务判断为准，不为了“和 Item Radar 或 Time Radar 一样”而复制容器形式。Item Radar 使用 Add Page 不代表所有新增任务都必须使用 Page；Time Radar 使用 Quick Add Sheet 也不代表所有快速添加都必须使用 Sheet。Reference 是实现证据，不是容器选择的硬编码。
+
+### 8.1 Use a Page
+
+使用 Page 的默认条件：
+
+- **SHOULD**：任务包含长表单、多组规则、多个决策步骤或需要充分阅读空间。
+- **SHOULD**：任务完成后形成可导航对象，或用户可能在填写中参考其他页面信息。
+- **SHOULD**：需要稳定 URL/history、深链接或可靠的详情返回上下文。
+
+Item Radar 的 Add Page 是复杂生命周期表单的合理 reference，不要求改成 Sheet。
+
+### 8.2 Use a Drawer / Bottom Sheet
+
+使用 Sheet 的默认条件：
+
+- **SHOULD**：任务是快速补充、短表单或对当前页面对象的轻量编辑。
+- **SHOULD**：保留背景上下文能帮助用户完成操作。
+- **SHOULD**：字段在手机键盘出现后仍能在 Sheet 内可靠滚动和提交。
+
+Time Radar 的 Quick Add Sheet 是短日期事件输入的合理 reference，不要求其他 Radar 复制相同字段。
+
+### 8.3 Use a Dialog
+
+- **MUST**：Dialog 用于确认、短决策或小规模编辑，不作为复杂导航容器。
+- **MUST**：破坏性确认使用 Dialog，而不是 Page、Toast 或 native confirm。
+- **SHOULD**：需要连续填写超过一个屏幕的任务改用 Page 或 Sheet。
+
+## 9. Domain boundaries
+
+以下能力明确为 **DOMAIN-SPECIFIC**，不得进入系列公共 primitive 或硬约束。
+
+### 9.1 Time Radar
+
+- 时间轴映射、非线性时间尺度和日/周模式。
+- 等待时间与持续时间区段。
+- timeline pointer、hover、selection、tooltip 和精度层。
+- event visualization、事件分组和未来时间窗口。
+- Calendar/ICS 地址、代理、同步、解析和缓存策略。
+- 手动事件与外部日历事件的领域区分。
+
+### 9.2 Item Radar
+
+- lifecycle model 和四类生命周期规则。
+- 生命周期状态、严重度、行动排序和 detail-only 状态。
+- lifecycle history、事件重建和业务日期排序。
+- item template、物品独立规则和记录类型。
+- 趋势计算、周期分析、图表和价值分析。
+
+领域能力可以复用系列视觉角色和反馈规则，但不得被抽成 Radar 通用业务模型。
+
+## 10. Current difference classification
+
+| 当前差异 | 分类 | 规范判断 |
+| --- | --- | --- |
+| Time 三个、Item 五个 Bottom Navigation 入口 | **DOMAIN-SPECIFIC** | 一级导航契约必须一致；入口数量和名称由领域决定。 |
+| Time Quick Add Sheet、Item Add Page | **SHOULD** | 按任务复杂度选择容器；两种当前选择都合理，不要求改成同一形式。 |
+| Item Toast 支持 Undo、Time 主要为关闭型 | **OPTIONAL** | Toast 是公共 primitive；Undo 是可选能力。 |
+| EmptyState 的 `action` / `className` API 不同 | **MUST + OPTIONAL** | 空状态语义与层级必须统一；action 可选；组件 prop 形态不是规范。 |
+| Dialog API 和内容能力不同 | **MUST** | 可访问性、取消/确认、danger 语义和 focus 行为必须一致；内部 API 可不同。 |
+| 两边导入流程使用 native `confirm()` | **MUST violation candidate** | 覆盖型导入应使用系列 Dialog；留待 Conformance Pass。 |
+| Drawer/Dialog/Toast/card 动画数值不同 | **SHOULD** | 统一节奏范围和方向；当前证据不足以把单一毫秒值设为 MUST。 |
+| Time 一级切换显式滚到顶部，Item 未处理 | **MUST** | 不同一级目的地切换后必须到顶部；Item 留待 Conformance Pass。 |
+| Item 详情返回固定到 Items | **MUST violation candidate** | 应返回来源页并恢复任务上下文；留待 Conformance Pass。 |
+| Time timeline selection、Item lifecycle card 展开 | **DOMAIN-SPECIFIC** | 共同遵守可访问的 expandable/selection 基础契约，不统一内容行为。 |
+
+### Unresolved decisions
+
+以下事项证据不足，需在 Conformance Pass 或真实用户测试后决定：
+
+- 一级页面“再次点击当前 tab”是否升级为 **MUST** 回顶；当前为 **SHOULD**。
+- 页面切换回顶应默认即时还是短 smooth；结果必须回顶，动画方式暂为 **SHOULD**。
+- Dialog 与 Toast 的单一精确 duration/easing token；当前只定义推荐范围。
+- 搜索、筛选和展开状态跨一级 tab 的保留时长。
+- 系列是否需要统一的 desktop rail breakpoint，而不是各 App 自行选择合理断点。
+
+## 11. Conformance Candidates
+
+本节记录现有实现与新规范之间的差距，不在本阶段修改产品代码。
+
+### High priority
+
+- 两个 App 的覆盖型 JSON 导入仍使用 native `confirm()`，且当前确认发生在完整解析/schema 验证之前；应改为“读取与验证 → 系列 Dialog 确认 → 原子覆盖”。
+- 两个 App 的 Dialog/Sheet 尚未完整实现 focus trap、初始焦点、Escape、body scroll lock 和关闭后 focus restore。
+- Item Radar 切换一级 Bottom Navigation 页面时未统一回到顶部。
+- Item Radar 的 Bottom Navigation 有可见 active 状态，但尚未提供 `aria-current="page"`。
+- Item Radar 详情返回固定进入 Items，未记录来源页，也未恢复来源滚动位置。
+- 两边的部分表单校验会显示错误，但尚未统一把焦点或视线引导到首个无效字段。
+
+### Medium priority
+
+- Time Radar Quick Add Sheet 点击 backdrop 会直接关闭，尚未对已修改但未保存的表单使用统一离开策略。
+- Time Radar 的 JavaScript smooth scroll 需要显式确认 reduced-motion 行为。
+- 两边 Dialog、Sheet、Toast 和 card expand 的进入/退出 motion 尚未形成一致 token 与实现。
+- 部分 Item Radar 编辑型 modal 缺少完整 dialog aria contract，backdrop 行为也不统一。
+- Toast 的 error live-region 语义、计时暂停和 focus/hover 生命周期尚未统一。
+- EmptyState 的视觉密度和 action placement 需要一次系列级 conformance review。
+
+### Optional optimization
+
+- 为合适的可逆操作扩展 Undo，但不要求 Time Radar 全面复制 Item Radar。
+- 在具备完整无障碍替代路径后为 Bottom Sheet 增加 drag-to-dismiss。
+- 评估当前 tab 再次点击回顶、筛选状态跨 tab 保留和 desktop rail 断点。
+- 为 motion token 建立代码级变量；在至少三个 App 稳定复用前不提取共享 package。
+
+## 12. Conformance review checklist
+
+新 App 或现有 App 的 Conformance Pass 至少检查：
+
+- [ ] 语义色 role 完整，状态不只依赖颜色。
+- [ ] 320px 窄屏无非领域所需横向溢出。
+- [ ] 固定导航、Toast、Sheet 和内容均正确处理 safe area。
+- [ ] Bottom Navigation 的 active、回顶和一级层级符合规范。
+- [ ] 详情返回恢复来源、筛选和滚动上下文。
+- [ ] Button、IconButton、Dialog、Sheet、Toast、EmptyState、Form 和 expandable card 满足 visual/behavior contract。
+- [ ] 所有 modal overlay（例如 Dialog、Drawer、Bottom Sheet）满足初始焦点、focus containment/trap、Escape、body scroll lock 和关闭后的 focus restore 契约；Toast 等非 modal overlay 按各自 primitive contract 检查。
+- [ ] reduced motion 覆盖 CSS 和 JavaScript 触发的平滑滚动。
+- [ ] destructive、import/export、validation 和 Undo 符合反馈规则。
+- [ ] 领域代码未被错误抽入公共 primitive。
+- [ ] 自动化检查、键盘检查和真实窄屏浏览器验证均完成。
+
+## Using this specification for a new Radar app
+
+未来 Codex 实现新的 Radar App 时必须遵循以下顺序：
+
+1. 先完整阅读 `RADAR_SERIES.md`，把 **MUST / SHOULD / OPTIONAL / DOMAIN-SPECIFIC** 转成实现清单。
+2. 以 Item Radar 为 canonical implementation reference，理解系列视觉层级、移动端页面结构和常规交互。
+3. 涉及复杂时间可视化、pointer/selection 或 Sheet 类快速输入时，再参考 Time Radar。
+4. 不从空白 React/Vite 项目重新设计一套与 Radar 系列无关的视觉语言；应从本文的 role、布局和 primitive contract 开始。
+5. 不复制 Item Radar 或 Time Radar 的领域逻辑、数据 schema、计算模型或集成代码。
+6. 不因为 reference code 中存在某个数值、prop、页面数量或历史行为，就自动把它视为系列硬约束。
+7. 遇到偏离 **SHOULD** 的领域理由时，使用下方轻量格式记录原因和替代行为。
+8. 实现完成后依据本文 checklist 进行独立 conformance review，并把结果分成 **MUST** 修复项、已记录的 **SHOULD** deviation 和后续优化。
+
+只在偏离 **SHOULD** 时使用以下记录：
+
+```text
+Deviation:
+- Rule:
+- Reason:
+- Alternative behavior:
+- Scope:
+```
+
+填写 deviation 不能让对 **MUST** 的偏离自动合规。`Reason` 必须是具体的领域、可用性或技术约束，不能只是“实现方便”；`Alternative behavior` 描述实际采用的行为；`Scope` 说明受影响的页面、primitive 或领域。不需要为此建立额外审批流程或文档体系。
+
+本规范不创建 monorepo、共享 package 或 starter template。只有当多个 Radar App 的实现经过重复 conformance 验证并形成稳定 API 后，才应重新评估代码复用形式。

@@ -34,3 +34,7 @@ npm run preview
 - `src/utils/`：日期、状态、历史重建和趋势等纯计算。
 
 架构边界与 Time Radar 保持一致，但物品生命周期模型和状态计算保持独立。
+
+## Radar 系列规范
+
+Item Radar 是 Radar 系列的主要参考实现。系列视觉语言、导航预期、交互 primitive、领域边界和新项目检查清单见 [`RADAR_SERIES.md`](./RADAR_SERIES.md)。该规范描述跨项目契约，不要求共享代码或合并领域模型。
