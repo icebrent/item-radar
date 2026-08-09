@@ -29,7 +29,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<Toast>()
   const first = useRef(true)
   useEffect(() => { if (first.current) { first.current = false; return } saveData(data) }, [data])
-  useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(undefined), 5000); return () => clearTimeout(timer) }, [toast])
+  useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(undefined), toast.undo ? 8000 : 5000); return () => clearTimeout(timer) }, [toast])
 
   const showToast = useCallback((message: string, kind: ToastKind = 'success', undo?: () => void) => setToast({ id: uid(), message, kind, undo }), [])
   const makeEvent = (item: Item, input: LifecycleRecordInput): ItemEvent => {

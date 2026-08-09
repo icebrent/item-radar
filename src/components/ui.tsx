@@ -1,8 +1,9 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { cloneElement, isValidElement, useId, type ButtonHTMLAttributes, type ReactElement, type ReactNode } from 'react'
 import { AlertCircle, Camera, Coffee, Gamepad2, Headphones, Package, Plug, ShoppingBag, Sparkles, Wrench } from 'lucide-react'
 import type { ItemCategory, LifecycleType, Severity } from '../models/types'
 import { lifecycleTypes } from '../models/lifecycle'
 import { severityLabel } from '../utils/status'
+import { useModalDialog } from '../hooks/useModalDialog'
 
 export function Button({ variant = 'primary', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'danger' | 'ghost' }) {
   return <button className={`button button--${variant} ${className}`} {...props} />
@@ -34,7 +35,9 @@ export function SeverityBadge({ severity }: { severity: Severity }) {
 export function LifecycleTag({ type }: { type: LifecycleType }) { return <span className={`tag lifecycle-tag lifecycle-tag--${type}`}>{lifecycleTypes[type].name}</span> }
 
 export function Field({ label, required, error, hint, children }: { label: string; required?: boolean; error?: string; hint?: string; children: ReactNode }) {
-  return <label className={`field ${error ? 'field--error' : ''}`}><span className="field__label">{label}{required && <em>必填</em>}</span>{children}{hint && <small>{hint}</small>}{error && <small className="field__error"><AlertCircle size={14} />{error}</small>}</label>
+  const errorId = useId()
+  const control = error && isValidElement(children) ? cloneElement(children as ReactElement<Record<string, unknown>>, { 'aria-invalid': true, 'aria-describedby': errorId }) : children
+  return <label className={`field ${error ? 'field--error' : ''}`}><span className="field__label">{label}{required && <em>必填</em>}</span>{control}{hint && <small>{hint}</small>}{error && <small className="field__error" id={errorId}><AlertCircle size={14} />{error}</small>}</label>
 }
 
 export function SegmentedTabs<T extends string>({ options, value, onChange, ariaLabel = '页面分类' }: { options: { value: T; label: string }[]; value: T; onChange: (value: T) => void; ariaLabel?: string }) {
@@ -42,7 +45,8 @@ export function SegmentedTabs<T extends string>({ options, value, onChange, aria
 }
 
 export function ConfirmDialog({ title, description, confirmText = '确认', danger, children, onConfirm, onClose }: { title: string; description?: string; confirmText?: string; danger?: boolean; children?: ReactNode; onConfirm: () => void; onClose: () => void }) {
-  return <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}><div className="modal" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><h3 id="dialog-title">{title}</h3>{description && <p>{description}</p>}{children}<div className="modal__actions"><Button variant="secondary" onClick={onClose}>取消</Button><Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm}>{confirmText}</Button></div></div></div>
+  const { dialogRef, titleId } = useModalDialog(onClose)
+  return <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}><section ref={dialogRef} className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} data-modal-dialog><h3 id={titleId}>{title}</h3>{description && <p>{description}</p>}{children}<div className="modal__actions"><Button variant="secondary" onClick={onClose}>取消</Button><Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm}>{confirmText}</Button></div></section></div>
 }
 
 export function CostIcon({ name }: { name: string }) {

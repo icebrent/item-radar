@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { freshData, isAppData, loadData, saveData } from './storage'
+import { freshData, isAppData, loadData, parseItemRadarImport, saveData } from './storage'
 
 function memoryStorage(): Storage {
   const data = new Map<string, string>()
@@ -30,5 +30,12 @@ describe('item data storage contract', () => {
     expect(isAppData({ schemaVersion: 2, items: [], events: [], templates: [] })).toBe(false)
     const invalid = { ...freshData(), items: [{ id: 'bad', name: 'bad', lifecycleType: 'consumable', rules: { kind: 'renewal' } }] }
     expect(isAppData(invalid)).toBe(false)
+  })
+
+  it('validates import text before the caller can request destructive replacement', () => {
+    expect(parseItemRadarImport('{broken')).toEqual({ ok: false, reason: 'json' })
+    expect(parseItemRadarImport(JSON.stringify({ schemaVersion: 2 }))).toEqual({ ok: false, reason: 'schema' })
+    const valid = freshData()
+    expect(parseItemRadarImport(JSON.stringify(valid))).toEqual({ ok: true, data: valid })
   })
 })
