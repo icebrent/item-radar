@@ -18,6 +18,14 @@ coverage/
 .agents/
 .codex/
 
+# WeChat Developer Tools local state and future upload credentials
+wechat/project.private.config.json
+wechat/secrets/
+wechat/**/*.key
+wechat/**/*.pem
+wechat/.env
+wechat/.env.*
+
 # Logs and operating-system files
 *.log
 .DS_Store

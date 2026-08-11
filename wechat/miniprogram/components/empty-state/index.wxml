@@ -1,0 +1,1 @@
+<view class="empty"><view class="empty__mark">◎</view><view class="empty__title">{{title}}</view><view class="empty__description">{{description}}</view><button wx:if="{{actionText}}" class="empty__action" bindtap="action">{{actionText}}</button></view>

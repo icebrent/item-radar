@@ -1,0 +1,10 @@
+<view wx:if="{{open}}" class="backdrop" bindtap="cancel">
+  <view class="dialog" role="dialog" aria-modal="true" catchtap="stop">
+    <view class="dialog__title">{{title}}</view>
+    <view wx:if="{{description}}" class="dialog__description">{{description}}</view>
+    <view class="dialog__actions">
+      <button class="button button--secondary" bindtap="cancel">取消</button>
+      <button class="button button--danger" bindtap="confirm">{{confirmText}}</button>
+    </view>
+  </view>
+</view>

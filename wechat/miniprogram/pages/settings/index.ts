@@ -1,0 +1,2 @@
+import { itemRepository } from '../../services/itemRepository'
+Page({ data: { itemCount: 0, eventCount: 0, confirming: false }, onShow() { this.refresh() }, refresh() { const data = itemRepository.load(); this.setData({ itemCount: data.items.length, eventCount: data.events.length }) }, askClear() { this.setData({ confirming: true }) }, cancelClear() { this.setData({ confirming: false }) }, confirmClear() { itemRepository.clearAll(); this.setData({ confirming: false }); this.refresh(); wx.showToast({ title: '数据已清空', icon: 'success' }) } })

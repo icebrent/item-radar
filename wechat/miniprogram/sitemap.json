@@ -1,0 +1,4 @@
+{
+  "desc": "Local-only personal Mini Program",
+  "rules": [{ "action": "disallow", "page": "*" }]
+}
