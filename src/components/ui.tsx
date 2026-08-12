@@ -1,5 +1,5 @@
-import { cloneElement, isValidElement, useId, type ButtonHTMLAttributes, type ReactElement, type ReactNode } from 'react'
-import { AlertCircle, Camera, Coffee, Gamepad2, Headphones, Package, Plug, ShoppingBag, Sparkles, Wrench } from 'lucide-react'
+import { cloneElement, isValidElement, useId, useState, type ButtonHTMLAttributes, type ReactElement, type ReactNode } from 'react'
+import { AlertCircle, Camera, Coffee, Gamepad2, Headphones, Package, Plug, ShoppingBag, Sparkles, Wrench, X } from 'lucide-react'
 import type { ItemCategory, LifecycleType, Severity } from '../models/types'
 import { lifecycleTypes } from '../models/lifecycle'
 import { severityLabel } from '../utils/status'
@@ -47,6 +47,16 @@ export function SegmentedTabs<T extends string>({ options, value, onChange, aria
 export function ConfirmDialog({ title, description, confirmText = '确认', danger, children, onConfirm, onClose }: { title: string; description?: string; confirmText?: string; danger?: boolean; children?: ReactNode; onConfirm: () => void; onClose: () => void }) {
   const { dialogRef, titleId } = useModalDialog(onClose)
   return <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}><section ref={dialogRef} className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} data-modal-dialog><h3 id={titleId}>{title}</h3>{description && <p>{description}</p>}{children}<div className="modal__actions"><Button variant="secondary" onClick={onClose}>取消</Button><Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm}>{confirmText}</Button></div></section></div>
+}
+
+export function HelpButton({ label, title, children }: { label: string; title: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  return <><button type="button" className="help-button" aria-label={label} title={label} onClick={() => setOpen(true)}>?</button>{open && <InfoDialog title={title} onClose={() => setOpen(false)}>{children}</InfoDialog>}</>
+}
+
+export function InfoDialog({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
+  const { dialogRef, titleId } = useModalDialog(onClose)
+  return <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}><section ref={dialogRef} className="modal info-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} data-modal-dialog><div className="info-dialog__head"><h3 id={titleId}>{title}</h3><IconButton label="关闭帮助" onClick={onClose}><X size={18} /></IconButton></div><div className="info-dialog__content">{children}</div><div className="modal__actions"><Button onClick={onClose}>知道了</Button></div></section></div>
 }
 
 export function CostIcon({ name }: { name: string }) {

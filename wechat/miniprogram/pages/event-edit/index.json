@@ -1,1 +1,1 @@
-{ "navigationBarTitleText": "活动记录", "usingComponents": { "confirm-dialog": "/components/confirm-dialog/index" } }
+{ "navigationBarTitleText": "记录", "usingComponents": { "confirm-dialog": "/components/confirm-dialog/index" } }

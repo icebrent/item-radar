@@ -1,0 +1,5 @@
+export type AddStep = 'choose' | 'new' | 'existing'
+export const initialAddStep = (): AddStep => 'choose'
+export const newItemStep = (): AddStep => 'new'
+export const existingItemStep = (): AddStep => 'existing'
+export const previousAddStep = (): AddStep => 'choose'

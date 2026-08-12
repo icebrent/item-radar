@@ -1,10 +1,10 @@
 import type { Item, ItemEvent, LifecycleRecordInput } from '../models/types'
 
-export const eventLabel = (type: ItemEvent['type']) => ({ maintenance: '完成维护', restock: '补货', completed: '完成活动', renewed: '续期', usage: '使用一次' }[type])
+export const eventLabel = (type: ItemEvent['type']) => ({ maintenance: '完成维护', restock: '补货', completed: '已完成', renewed: '续期', usage: '使用一次' }[type])
 
 export function eventDescription(type: ItemEvent['type'], input: LifecycleRecordInput, item: Item) {
   if (type === 'restock') return input.quantity === undefined ? '记录补货' : `补货 ${input.quantity}${item.unit ?? ''}`
-  if (type === 'completed') return input.serviceProvider ? `完成活动 · ${input.serviceProvider}` : '完成活动'
+  if (type === 'completed') return input.serviceProvider ? `已完成 · ${input.serviceProvider}` : '已完成'
   if (type === 'renewed') return input.expiryDate ? `续期 · 新到期日 ${input.expiryDate}` : '续期'
   return type === 'maintenance' ? '完成维护' : '使用一次'
 }

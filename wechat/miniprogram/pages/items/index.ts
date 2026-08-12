@@ -4,7 +4,7 @@ import { actionableStatuses } from '../../utils/status'
 import { toItemRow } from '../../utils/viewModels'
 
 type Filter = 'all' | 'attention' | LifecycleType
-const filters: Array<{ value: Filter; label: string }> = [{ value: 'all', label: '全部' }, { value: 'attention', label: '需要关注' }, { value: 'consumable', label: '消耗品' }, { value: 'recurringActivity', label: '周期活动' }, { value: 'durable', label: '长期持有' }, { value: 'renewal', label: '到期事项' }]
+const filters: Array<{ value: Filter; label: string }> = [{ value: 'all', label: '全部' }, { value: 'attention', label: '需要留意' }, { value: 'consumable', label: '需要补货' }, { value: 'recurringActivity', label: '定期要做' }, { value: 'durable', label: '长期使用' }, { value: 'renewal', label: '到期要办' }]
 Page({
   data: { query: '', filter: 'all' as Filter, filters, rows: [] as ReturnType<typeof toItemRow>[], hasData: false, hasFilter: false },
   onShow() { this.refresh() },

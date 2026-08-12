@@ -1,6 +1,6 @@
-# Item Radar
+# 家物拾记
 
-一个移动端优先的本地物品生命周期管理产品。稳定运行的 React/Vite Web App 仍是 canonical implementation reference；仓库同时包含独立的原生微信小程序客户端。两端都只追踪购买后仍会随时间、使用、维护、消耗或期限变化的物品，并把当前需要执行的行动放在首页。
+“家物拾记”是一个移动端优先、数据完全保存在本机的家庭物品记录产品。仓库包含 React/Vite Web 客户端（`src/`）和原生 TypeScript/WXML/WXSS 微信小程序客户端（`wechat/`）。两端使用一致的物品类型、提醒、记录、Item 级货币和状态计算语义，但保持各自的平台原生实现。
 
 ## 本地运行
 
@@ -24,21 +24,23 @@ npm run typecheck:wechat
 
 ## 微信小程序
 
-`wechat/` 是不依赖 React、Vite、跨端框架、WebView、后端或网络请求的原生 TypeScript 小程序。业务数据通过独立 storage adapter 保存在当前设备，继续使用 `schemaVersion: 3` 的 `AppData` 契约。
+`wechat/` 是不依赖 React、Vite、跨端框架、WebView、后端或网络请求的原生 TypeScript 小程序。业务数据通过独立 storage adapter 保存在当前设备，使用 `schemaVersion: 4` 的 `AppData` 契约。Web 和微信都会在首次读取时把 `item-radar:data:v3` 无损迁移到 `item-radar:data:v4`，为每个旧 Item 补充 `currency: "日元"`。
 
 1. 在微信开发者工具中导入仓库内的 `wechat/` 目录。
 2. [`wechat/project.config.json`](./wechat/project.config.json) 已配置当前小程序的正式 AppID；如使用其他小程序账号开发，请替换为对应 AppID。仓库不包含 AppSecret。
-3. 在开发者工具中选择 TypeScript 编译并执行“编译”。首次打开应显示空 Radar，可从“添加”创建物品。
+3. 在开发者工具中选择 TypeScript 编译并执行“编译”。首次打开应显示空首页，可从“添加”创建物品。
 
-开发者工具会生成的 `wechat/project.private.config.json` 已被 Git 忽略。未来代码上传私钥、AppSecret 或其他凭据应放在已忽略的 `wechat/secrets/` 或本机安全配置中，不得提交。仓库不包含自动上传或发布配置；当前小程序阶段也不实现 Web/微信同步、云同步、登录或 JSON 导入导出。详情中的 Web 折线图在小程序端暂以信息等价的趋势摘要呈现。
+开发者工具会生成的 `wechat/project.private.config.json` 已被 Git 忽略。未来代码上传私钥、AppSecret 或其他凭据应放在已忽略的 `wechat/secrets/` 或本机安全配置中，不得提交。仓库不包含自动上传或发布配置；微信端当前也不实现备份导入导出、Web/微信同步、云同步或登录。详情中的 Web 折线图在小程序端暂以信息等价的趋势摘要呈现。
+
+每个 Item 都有一个自由文本 `currency`，新建时默认值为“日元”。没有金额的物品可以暂不设置货币；一旦填写购买价格或任一 Event 的 `cost`，货币就必须填写。购买价格和所有关联 Event 的 `cost` 都使用 Item 的货币显示，Event 不重复保存货币。产品不联网获取汇率，也不进行货币换算或跨 Item 金额汇总。
 
 ## Web 数据备份
 
-Web 客户端可在“设置”页面把全部数据导出为 JSON，也可以从 Item Radar 导出的 JSON 文件恢复。导入和清空操作都会先要求确认。微信小程序第一阶段暂不提供 JSON 导入导出。
+Web 客户端可在“设置”页面导出 v4 备份，也可以从 v3 或 v4 备份恢复。导入和清空操作都会先要求确认。微信小程序当前不提供备份导入导出。
 
 ## 架构
 
-- `src/pages/`：雷达、物品、添加、历史、详情和设置页面。
+- `src/pages/`：首页、物品、添加、历史、详情和设置页面；内部仍保留 `RadarPage` 开发命名。
 - `src/components/`：布局、表单、图表、对话框和通用交互组件。
 - `src/models/`：四类生命周期与数据结构。
 - `src/hooks/`：应用数据 Provider 和业务操作。

@@ -1,41 +1,64 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { freshData, isAppData, loadData, parseItemRadarImport, saveData } from './storage'
+import { defaultRules } from '../models/lifecycle'
+import { formatMoney } from '../utils/date'
+import { DEFAULT_CURRENCY, LEGACY_STORAGE_KEY, STORAGE_KEY, freshData, isAppData, loadData, migrateV3, parseItemRadarImport, saveData } from './storage'
 
 function memoryStorage(): Storage {
   const data = new Map<string, string>()
+  return { get length() { return data.size }, clear: () => data.clear(), getItem: key => data.get(key) ?? null, key: index => [...data.keys()][index] ?? null, removeItem: key => { data.delete(key) }, setItem: (key, value) => { data.set(key, String(value)) } }
+}
+
+const legacyData = () => {
+  const templates = freshData().templates
   return {
-    get length() { return data.size },
-    clear: () => data.clear(),
-    getItem: key => data.get(key) ?? null,
-    key: index => [...data.keys()][index] ?? null,
-    removeItem: key => { data.delete(key) },
-    setItem: (key, value) => { data.set(key, String(value)) },
+    schemaVersion: 3,
+    items: [{ id: 'item-1', name: '保险', category: '其他', templateId: 'template-renewal', lifecycleType: 'renewal', rules: defaultRules('renewal'), purchasePrice: 10000.5, notes: '保留备注', lifecycleState: { expiryDate: '2027-01-01' }, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-02-01T00:00:00.000Z' }],
+    events: [{ id: 'event-1', itemId: 'item-1', type: 'renewed', date: '2026-02-01', createdAt: '2026-02-01T00:00:00.000Z', updatedAt: '2026-02-01T00:00:00.000Z', description: '续期', metadata: { cost: 19.99, expiryDate: '2027-01-01' } }],
+    templates,
   }
 }
 
 describe('item data storage contract', () => {
   beforeEach(() => vi.stubGlobal('localStorage', memoryStorage()))
 
-  it('starts empty with four built-in lifecycle templates and round-trips schema v3', () => {
+  it('starts empty and round-trips current v4 data', () => {
     const initial = loadData()
-    expect(initial.schemaVersion).toBe(3)
-    expect(initial.items).toEqual([])
-    expect(initial.events).toEqual([])
+    expect(initial).toMatchObject({ schemaVersion: 4, items: [], events: [] })
     expect(initial.templates).toHaveLength(4)
     saveData(initial)
     expect(loadData()).toEqual(initial)
   })
 
-  it('rejects incompatible or internally inconsistent data', () => {
-    expect(isAppData({ schemaVersion: 2, items: [], events: [], templates: [] })).toBe(false)
-    const invalid = { ...freshData(), items: [{ id: 'bad', name: 'bad', lifecycleType: 'consumable', rules: { kind: 'renewal' } }] }
-    expect(isAppData(invalid)).toBe(false)
+  it('migrates v3 storage to v4 without changing records, rules, timestamps, or amounts', () => {
+    const legacy = legacyData()
+    localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(legacy))
+    const migrated = loadData()
+    expect(migrated.schemaVersion).toBe(4)
+    expect(migrated.items[0]).toEqual({ ...legacy.items[0], currency: DEFAULT_CURRENCY })
+    expect(migrated.events).toEqual(legacy.events)
+    expect(migrated.templates).toEqual(legacy.templates)
+    expect(migrated.items[0].purchasePrice).toBe(10000.5)
+    expect(migrated.events[0].metadata?.cost).toBe(19.99)
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual(migrated)
+    expect(loadData()).toEqual(migrated)
   })
 
-  it('validates import text before the caller can request destructive replacement', () => {
+  it('accepts v3 and v4 backups and rejects invalid files', () => {
+    const migrated = migrateV3(legacyData())!
+    expect(parseItemRadarImport(JSON.stringify(legacyData()))).toEqual({ ok: true, data: migrated })
+    expect(parseItemRadarImport(JSON.stringify(migrated))).toEqual({ ok: true, data: migrated })
     expect(parseItemRadarImport('{broken')).toEqual({ ok: false, reason: 'json' })
-    expect(parseItemRadarImport(JSON.stringify({ schemaVersion: 2 }))).toEqual({ ok: false, reason: 'schema' })
-    const valid = freshData()
-    expect(parseItemRadarImport(JSON.stringify(valid))).toEqual({ ok: true, data: valid })
+    expect(parseItemRadarImport(JSON.stringify({ schemaVersion: 4 }))).toEqual({ ok: false, reason: 'schema' })
+  })
+
+  it('requires currency only when an item has an amount and preserves useful decimals', () => {
+    const migrated = migrateV3(legacyData())!
+    const withoutAmounts = { ...migrated, items: [{ ...migrated.items[0], currency: '', purchasePrice: undefined }], events: [] }
+    expect(isAppData(withoutAmounts)).toBe(true)
+    expect(isAppData({ ...withoutAmounts, items: [{ ...withoutAmounts.items[0], purchasePrice: 0 }] })).toBe(false)
+    expect(isAppData({ ...withoutAmounts, events: [{ ...migrated.events[0], metadata: { cost: 0 } }] })).toBe(false)
+    expect(isAppData({ ...withoutAmounts, items: [{ ...withoutAmounts.items[0], currency: 'USD' }], events: [{ ...migrated.events[0], metadata: { cost: 0 } }] })).toBe(true)
+    expect(formatMoney(12800, '日元')).toBe('12,800 日元')
+    expect(formatMoney(19.99, 'USD')).toBe('19.99 USD')
   })
 })

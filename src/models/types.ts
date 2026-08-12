@@ -29,6 +29,7 @@ export interface LifecycleState {
 export interface Item {
   id: string
   name: string
+  currency: string
   category: ItemCategory
   templateId: string
   lifecycleType: LifecycleType
@@ -65,7 +66,7 @@ export interface ItemStatus {
   detailOnly?: boolean
 }
 
-export interface AppData { schemaVersion: 3; items: Item[]; events: ItemEvent[]; templates: ObjectTemplate[] }
+export interface AppData { schemaVersion: 4; items: Item[]; events: ItemEvent[]; templates: ObjectTemplate[] }
 
 export interface LifecycleRecordInput {
   date: string
@@ -80,6 +81,7 @@ export interface LifecycleRecordInput {
 
 export interface CreateItemInput {
   name: string
+  currency: string
   category: ItemCategory
   template: ObjectTemplate
   rules: LifecycleRules

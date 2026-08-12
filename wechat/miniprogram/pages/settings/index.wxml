@@ -1,1 +1,17 @@
-<view class="page"><view class="page-header"><text class="eyebrow">SETTINGS</text><view class="page-title">设置</view><view class="page-description">管理当前设备上的 Item Radar 数据。</view></view><view class="settings-card card"><view class="settings-card__title">本地数据</view><view class="settings-card__description">数据只保存在当前设备的小程序 Storage 中，不会请求网络或同步到云端。</view><view class="stats"><view><text>{{itemCount}}</text><small>物品</small></view><view><text>{{eventCount}}</text><small>活动记录</small></view><view><text>v3</text><small>数据契约</small></view></view></view><view class="settings-card card danger-zone"><view class="settings-card__title">危险操作</view><view class="settings-card__description">清空会删除用户物品与记录，但四个内置生命周期模板会保留。</view><button class="button button--danger" bindtap="askClear">清空全部数据</button></view><view class="version">ITEM RADAR · WECHAT CLIENT · PHASE 1</view><confirm-dialog open="{{confirming}}" title="清空全部数据？" description="此操作无法撤销。当前阶段不提供 JSON 导出，请确认不再需要这些本地记录。" confirm-text="全部清空" bind:cancel="cancelClear" bind:confirm="confirmClear" /></view>
+<view class="page">
+  <view class="page-header"><view class="page-title">设置</view></view>
+  <view class="settings-card card">
+    <view class="settings-card__title">本机数据</view>
+    <view class="stats">
+      <view><text>{{itemCount}}</text><small>个物品</small></view>
+      <view><text>{{eventCount}}</text><small>条记录</small></view>
+    </view>
+    <view class="settings-card__description">数据只保存在当前设备上。</view>
+  </view>
+  <view class="settings-card card danger-zone">
+    <view class="settings-card__title">清空数据</view>
+    <view class="settings-card__description">删除这里保存的所有物品和记录。</view>
+    <button class="button button--danger" bindtap="askClear">清空全部数据</button>
+  </view>
+  <confirm-dialog open="{{confirming}}" title="清空全部数据？" description="这里保存的所有物品和记录都会被删除，且无法撤销。" confirm-text="全部清空" bind:cancel="cancelClear" bind:confirm="confirmClear" />
+</view>

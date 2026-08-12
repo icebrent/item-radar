@@ -1,14 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultRules } from '../models/lifecycle'
 import type { Item, ItemEvent } from '../models/types'
-import { rebuildItemState, sortEventsByBusinessDateDesc } from './events'
+import { eventMetadata, rebuildItemState, sortEventsByBusinessDateDesc } from './events'
+import { formatMoney } from './date'
 import { actionableStatuses, getItemStatuses, lifecycleAnalysis } from './status'
 import { buildLifecycleTrend } from './trendData'
+import { currencySupportsAmounts, requiresCurrencyConfirmation } from './money'
 
 const stamp = '2026-08-07T00:00:00.000Z'
 const baseItem = (overrides: Partial<Item> = {}): Item => ({
   id: 'item-1',
   name: '测试物品',
+  currency: '日元',
   category: '其他',
   templateId: 'template-consumable',
   lifecycleType: 'consumable',
@@ -88,5 +91,24 @@ describe('item lifecycle domain behavior', () => {
       latest: 28,
       average: 30,
     })
+  })
+
+  it('keeps currency on the item while event costs remain plain numbers', () => {
+    expect(eventMetadata({ date: '2026-08-07', cost: 19.99 })).toEqual({ cost: 19.99 })
+    expect(formatMoney(19.99, baseItem({ currency: 'USD' }).currency)).toBe('19.99 USD')
+    expect(formatMoney(260, baseItem({ currency: '人民币' }).currency)).toBe('260 人民币')
+    const priced = baseItem({ purchasePrice: 10000 })
+    expect(requiresCurrencyConfirmation(priced, [], '人民币')).toBe(true)
+    expect(requiresCurrencyConfirmation(priced, [], '日元')).toBe(false)
+    expect(requiresCurrencyConfirmation(baseItem(), [], 'USD')).toBe(false)
+    const ownCost = record('own', '2026-08-01', 'restock', { cost: 10 })
+    const otherCost = { ...record('other', '2026-08-02', 'restock', { cost: 999 }), itemId: 'item-2' }
+    expect(lifecycleAnalysis(baseItem(), [ownCost, otherCost]).averageCost).toBe(10)
+  })
+
+  it('allows an empty currency only until an amount is recorded', () => {
+    expect(currencySupportsAmounts('')).toBe(true)
+    expect(currencySupportsAmounts('', 0)).toBe(false)
+    expect(currencySupportsAmounts('USD', 0)).toBe(true)
   })
 })

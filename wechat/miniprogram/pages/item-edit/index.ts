@@ -2,11 +2,24 @@ import { ruleSummary } from '../../models/lifecycle'
 import type { Item, ItemCategory, LifecycleRules } from '../../models/types'
 import { itemRepository } from '../../services/itemRepository'
 import { optionalNumber, validateRules } from '../../utils/forms'
+import { itemHasAmount } from '../../utils/money'
+
 const categories: ItemCategory[] = ['家电', '数码设备', '日用品', '耗材', '工具', '兴趣设备', '其他']
+
 Page({
-  data: { id: '', item: null as Item | null, name: '', categories, unitOptions: ['天', '周', '月', '年'], lifeUnitOptions: ['月', '年'], usageModeOptions: ['持续使用型', '主动使用型'], valueModeOptions: ['按持有天数', '按使用次数'], categoryIndex: 0, purchaseDate: '', purchasePrice: '', model: '', warrantyEndsAt: '', notes: '', rules: null as LifecycleRules | null, rulesSummary: '', error: '' },
+  data: {
+    id: '', item: null as Item | null, name: '', currency: '', hasAmount: false, hasEventAmount: false, confirmingCurrency: false,
+    categories, categoryIndex: 0, purchaseDate: '', purchasePrice: '', model: '', warrantyEndsAt: '', notes: '',
+    unitOptions: ['天', '周', '月', '年'], lifeUnitOptions: ['月', '年'], usageModeOptions: ['持续使用', '按次使用'], valueModeOptions: ['按持有天数', '按使用次数'],
+    rules: null as LifecycleRules | null, rulesSummary: '', error: '',
+  },
   onLoad(query: Record<string, string>) { this.setData({ id: query.id ?? '' }); this.load() },
-  load() { const item = itemRepository.load().items.find(candidate => candidate.id === this.data.id); if (!item) return; this.setData({ item, name: item.name, categoryIndex: categories.indexOf(item.category), purchaseDate: item.purchaseDate ?? '', purchasePrice: item.purchasePrice === undefined ? '' : String(item.purchasePrice), model: item.lifecycleState?.model ?? '', warrantyEndsAt: item.lifecycleState?.warrantyEndsAt ?? '', notes: item.notes ?? '', rules: { ...item.rules }, rulesSummary: ruleSummary(item.rules) }) },
+  load() {
+    const data = itemRepository.load()
+    const item = data.items.find(candidate => candidate.id === this.data.id)
+    if (!item) return
+    this.setData({ item, name: item.name, currency: item.currency, hasAmount: itemHasAmount(item, data.events), hasEventAmount: data.events.some(event => event.itemId === item.id && typeof event.metadata?.cost === 'number'), categoryIndex: categories.indexOf(item.category), purchaseDate: item.purchaseDate ?? '', purchasePrice: item.purchasePrice === undefined ? '' : String(item.purchasePrice), model: item.lifecycleState?.model ?? '', warrantyEndsAt: item.lifecycleState?.warrantyEndsAt ?? '', notes: item.notes ?? '', rules: { ...item.rules }, rulesSummary: ruleSummary(item.rules) })
+  },
   input(event: MiniProgramInputEvent & MiniProgramTapEvent) { this.setData({ [event.currentTarget.dataset.field]: event.detail.value, error: '' }) },
   chooseCategory(event: MiniProgramPickerEvent) { this.setData({ categoryIndex: Number(event.detail.value) }) },
   chooseDate(event: MiniProgramPickerEvent & MiniProgramTapEvent) { this.setData({ [event.currentTarget.dataset.field]: event.detail.value }) },
@@ -16,5 +29,27 @@ Page({
   ruleLifeUnit(event: MiniProgramPickerEvent) { if (!this.data.rules) return; const rules = { ...this.data.rules, expectedLifeUnit: Number(event.detail.value) === 0 ? 'month' : 'year' } as LifecycleRules; this.setData({ rules, rulesSummary: ruleSummary(rules) }) },
   ruleUsageMode(event: MiniProgramPickerEvent) { if (!this.data.rules) return; const active = Number(event.detail.value) === 1; const rules = { ...this.data.rules, usageMode: active ? 'active' : 'continuous', trackUsage: active, valueMode: active ? 'usageCount' : 'ownershipDays' } as LifecycleRules; this.setData({ rules, rulesSummary: ruleSummary(rules) }) },
   ruleValueMode(event: MiniProgramPickerEvent) { if (!this.data.rules) return; const rules = { ...this.data.rules, valueMode: Number(event.detail.value) === 0 ? 'ownershipDays' : 'usageCount' } as LifecycleRules; this.setData({ rules, rulesSummary: ruleSummary(rules) }) },
-  save() { const item = this.data.item; const rules = this.data.rules; const name = this.data.name.trim(); if (!item || !rules) return; if (!name) return this.setData({ error: '请输入物品名称' }); const purchasePrice = optionalNumber(this.data.purchasePrice); if (purchasePrice !== undefined && (!(purchasePrice >= 0) || !Number.isFinite(purchasePrice))) return this.setData({ error: '购买价格不能小于 0' }); const rulesError = validateRules(rules); if (rulesError) return this.setData({ error: rulesError }); itemRepository.updateItem({ ...item, name, category: categories[this.data.categoryIndex], purchaseDate: item.lifecycleType === 'durable' ? this.data.purchaseDate || undefined : item.purchaseDate, purchasePrice: item.lifecycleType === 'durable' ? purchasePrice : item.purchasePrice, notes: this.data.notes.trim() || undefined, lifecycleState: { ...item.lifecycleState, model: this.data.model.trim() || undefined, warrantyEndsAt: this.data.warrantyEndsAt || undefined } }); itemRepository.updateRules(item.id, rules); wx.showToast({ title: '物品已保存', icon: 'success' }); wx.navigateBack() },
+  save() {
+    const item = this.data.item; const rules = this.data.rules; const name = this.data.name.trim(); const currency = this.data.currency.trim()
+    if (!item || !rules) return
+    if (!name) return this.setData({ error: '请输入物品名称' })
+    const purchasePrice = optionalNumber(this.data.purchasePrice)
+    if (purchasePrice !== undefined && (!(purchasePrice >= 0) || !Number.isFinite(purchasePrice))) return this.setData({ error: '购买价格不能小于 0' })
+    const nextHasAmount = this.data.hasEventAmount || purchasePrice !== undefined
+    if (nextHasAmount && !currency) return this.setData({ error: '填写金额时，请同时填写货币' })
+    const rulesError = validateRules(rules)
+    if (rulesError) return this.setData({ error: rulesError })
+    if (this.data.hasAmount && nextHasAmount && currency !== item.currency) return this.setData({ confirmingCurrency: true })
+    this.persist()
+  },
+  persist() {
+    const item = this.data.item; const rules = this.data.rules
+    if (!item || !rules) return
+    itemRepository.updateItem({ ...item, name: this.data.name.trim(), currency: this.data.currency.trim(), category: categories[this.data.categoryIndex], purchaseDate: item.lifecycleType === 'durable' ? this.data.purchaseDate || undefined : item.purchaseDate, purchasePrice: item.lifecycleType === 'durable' ? optionalNumber(this.data.purchasePrice) : item.purchasePrice, notes: this.data.notes.trim() || undefined, lifecycleState: { ...item.lifecycleState, model: this.data.model.trim() || undefined, warrantyEndsAt: this.data.warrantyEndsAt || undefined } })
+    itemRepository.updateRules(item.id, rules)
+    wx.showToast({ title: '物品已保存', icon: 'success' })
+    wx.navigateBack()
+  },
+  cancelCurrency() { this.setData({ confirmingCurrency: false }) },
+  confirmCurrency() { this.setData({ confirmingCurrency: false }); this.persist() },
 })

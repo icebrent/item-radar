@@ -9,5 +9,5 @@ export function daysBetween(from: string, to = today()): number { return Math.fl
 export function daysUntil(value: string): number { return -daysBetween(value) }
 export function daysFor(value: number, unit: IntervalUnit): number { return unit === 'day' ? value : unit === 'week' ? value * 7 : unit === 'month' ? value * 30 : value * 365 }
 export function formatDate(value?: string): string { if (!value) return '—'; const [year, month, day] = value.slice(0, 10).split('-'); return `${year}年${Number(month)}月${Number(day)}日` }
-export const currency = (value: number) => `${Math.round(value).toLocaleString()} 日元`
+export const formatMoney = (value: number, currency: string) => `${new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 8 }).format(value)} ${currency}`
 export const uid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`

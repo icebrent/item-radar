@@ -1,13 +1,85 @@
-<view class="page form-page"><view class="page-header"><text class="eyebrow">{{isNew ? 'NEW ITEM' : 'NEW RECORD'}}</text><view class="page-title">{{isNew ? '建立一个物品' : '记录活动'}}</view><view class="page-description">四个模板只提供初始规则；创建后，规则完全属于这个物品。</view></view>
-<view class="form-card card"><label class="field"><view class="field__head">操作对象<text class="required">*</text></view><picker range="{{objectOptions}}" value="{{objectIndex}}" bindchange="chooseObject"><view class="control picker">{{objectOptions[objectIndex]}}</view></picker></label>
-<block wx:if="{{isNew}}"><label class="field"><view class="field__head">物品名称<text class="required">*</text></view><input class="control" maxlength="60" value="{{name}}" data-field="name" bindinput="input" placeholder="请输入名称" /></label><label class="field"><view class="field__head">生命周期模板<text class="required">*</text></view><picker range="{{typeOptions}}" range-key="label" value="{{typeIndex}}" bindchange="chooseType"><view class="control picker">{{typeOptions[typeIndex].label}}</view></picker></label></block>
-<view class="soft-panel"><text class="type-description">{{typeInfo.description}}</text><text class="type-examples">{{typeInfo.examples}}</text></view><view class="section-title">{{type === 'durable' && isNew ? '物品属性' : '本次数据'}}</view>
-<label class="field"><view class="field__head">{{typeInfo.dateLabel}}<text class="required">*</text></view><picker mode="date" value="{{form.date}}" data-field="date" bindchange="chooseDate"><view class="control picker">{{form.date}}</view></picker></label>
-<block wx:if="{{(isNew ? type : items[objectIndex - 1].lifecycleType) === 'consumable'}}"><label class="field"><view class="field__head">本次补货数量<text class="hint">可留空</text></view><input class="control" type="digit" value="{{form.quantity}}" data-field="quantity" bindinput="formInput" /></label><label class="field"><view class="field__head">固定数量单位<text wx:if="{{isNew}}" class="required">*</text></view><input wx:if="{{isNew}}" class="control" maxlength="8" value="{{unit}}" data-field="unit" bindinput="input" placeholder="袋、盒、卷、包" /><view wx:else class="control control--disabled">{{items[objectIndex - 1].unit}}</view></label></block>
-<label wx:if="{{(isNew ? type : items[objectIndex - 1].lifecycleType) === 'recurringActivity'}}" class="field"><view class="field__head">地点或服务商</view><input class="control" value="{{form.serviceProvider}}" data-field="serviceProvider" bindinput="formInput" /></label>
-<block wx:if="{{(isNew ? type : items[objectIndex - 1].lifecycleType) === 'durable' && isNew}}"><label class="field"><view class="field__head">购买价格</view><input class="control" type="digit" value="{{form.purchasePrice}}" data-field="purchasePrice" bindinput="formInput" /></label><label class="field"><view class="field__head">型号</view><input class="control" value="{{form.model}}" data-field="model" bindinput="formInput" /></label><label class="field"><view class="field__head">保修截止日期</view><picker mode="date" value="{{form.warrantyEndsAt}}" data-field="warrantyEndsAt" bindchange="chooseDate"><view class="control picker">{{form.warrantyEndsAt || '请选择（可选）'}}</view></picker></label></block>
-<block wx:if="{{!isNew && items[objectIndex - 1].lifecycleType === 'durable' && (items[objectIndex - 1].rules.trackUsage || items[objectIndex - 1].rules.trackMaintenance)}}"><label class="field"><view class="field__head">本次操作</view><picker range="{{actionOptions}}" value="{{form.action === 'usage' ? 0 : 1}}" bindchange="chooseAction"><view class="control picker">{{form.action === 'usage' ? '使用一次' : '已维护'}}</view></picker></label></block>
-<block wx:if="{{(isNew ? type : items[objectIndex - 1].lifecycleType) === 'renewal'}}"><label class="field"><view class="field__head">新的到期日期<text class="required">*</text></view><picker mode="date" value="{{form.expiryDate}}" data-field="expiryDate" bindchange="chooseDate"><view class="control picker">{{form.expiryDate || '请选择'}}</view></picker></label><view class="switch-row"><text>自动续期</text><switch color="#187348" checked="{{form.autoRenew}}" data-field="autoRenew" bindchange="toggle" /></view></block>
-<label wx:if="{{(isNew ? type : items[objectIndex - 1].lifecycleType) !== 'durable'}}" class="field"><view class="field__head">{{(isNew ? type : items[objectIndex - 1].lifecycleType) === 'consumable' ? '本次购买价格' : '本次费用'}}<text class="hint">可留空</text></view><input class="control" type="digit" value="{{form.cost}}" data-field="cost" bindinput="formInput" /></label><label class="field"><view class="field__head">备注<text class="hint">可选</text></view><textarea class="control control--textarea" maxlength="500" value="{{form.notes}}" data-field="notes" bindinput="formInput" /></label>
-<view wx:if="{{isNew}}" class="rules soft-panel"><view class="rules__toggle" bindtap="toggleRules"><view><text class="rules__title">初始规则</text><text class="rules__summary">{{rulesSummary}}</text></view><text>{{rulesOpen ? '⌃' : '⌄'}}</text></view><view wx:if="{{rulesOpen}}" class="rules__fields"><label class="field"><view class="field__head">{{rules.kind === 'durable' ? '预计使用寿命' : rules.kind === 'renewal' ? '提前提醒天数' : '建议周期'}}</view><input class="control" type="number" value="{{rules.kind === 'durable' ? rules.expectedLifeValue : rules.kind === 'renewal' ? rules.remindBeforeDays : rules.cycleValue}}" data-field="{{rules.kind === 'durable' ? 'expectedLifeValue' : rules.kind === 'renewal' ? 'remindBeforeDays' : 'cycleValue'}}" bindinput="ruleNumber" /></label><label wx:if="{{rules.kind === 'consumable' || rules.kind === 'recurringActivity'}}" class="field"><view class="field__head">周期单位</view><picker range="{{unitOptions}}" value="{{rules.cycleUnit === 'day' ? 0 : rules.cycleUnit === 'week' ? 1 : rules.cycleUnit === 'month' ? 2 : 3}}" data-field="cycleUnit" bindchange="ruleUnit"><view class="control picker">{{rules.cycleUnit === 'day' ? '天' : rules.cycleUnit === 'week' ? '周' : rules.cycleUnit === 'month' ? '月' : '年'}}</view></picker></label><label wx:if="{{rules.kind === 'consumable' || rules.kind === 'recurringActivity'}}" class="field"><view class="field__head">提前提醒天数</view><input class="control" type="number" value="{{rules.remindBeforeDays}}" data-field="remindBeforeDays" bindinput="ruleNumber" /></label><block wx:if="{{rules.kind === 'durable'}}"><label class="field"><view class="field__head">寿命单位</view><picker range="{{lifeUnitOptions}}" value="{{rules.expectedLifeUnit === 'month' ? 0 : 1}}" bindchange="ruleLifeUnit"><view class="control picker">{{rules.expectedLifeUnit === 'month' ? '月' : '年'}}</view></picker></label><label class="field"><view class="field__head">使用方式</view><picker range="{{usageModeOptions}}" value="{{rules.usageMode === 'continuous' ? 0 : 1}}" bindchange="ruleUsageMode"><view class="control picker">{{rules.usageMode === 'continuous' ? '持续使用型' : '主动使用型'}}</view></picker></label><label class="field"><view class="field__head">提前换新提醒（月）</view><input class="control" type="number" value="{{rules.replacementRemindMonths}}" data-field="replacementRemindMonths" bindinput="ruleNumber" /></label><view class="switch-row"><text>追踪维护</text><switch color="#187348" checked="{{rules.trackMaintenance}}" data-field="trackMaintenance" bindchange="ruleSwitch" /></view><block wx:if="{{rules.trackMaintenance}}"><label class="field"><view class="field__head">维护周期</view><input class="control" type="number" value="{{rules.maintenanceCycleValue}}" data-field="maintenanceCycleValue" bindinput="ruleNumber" /></label><label class="field"><view class="field__head">维护周期单位</view><picker range="{{unitOptions}}" value="{{rules.maintenanceCycleUnit === 'day' ? 0 : rules.maintenanceCycleUnit === 'week' ? 1 : rules.maintenanceCycleUnit === 'month' ? 2 : 3}}" data-field="maintenanceCycleUnit" bindchange="ruleUnit"><view class="control picker">{{rules.maintenanceCycleUnit === 'day' ? '天' : rules.maintenanceCycleUnit === 'week' ? '周' : rules.maintenanceCycleUnit === 'month' ? '月' : '年'}}</view></picker></label></block><view class="switch-row"><text>追踪使用次数</text><switch color="#187348" checked="{{rules.trackUsage}}" data-field="trackUsage" bindchange="ruleSwitch" /></view><label wx:if="{{rules.trackUsage}}" class="field"><view class="field__head">长期未使用提醒（天）</view><input class="control" type="number" value="{{rules.unusedWarningDays}}" data-field="unusedWarningDays" bindinput="ruleNumber" /></label><label class="field"><view class="field__head">价值计算方式</view><picker range="{{valueModeOptions}}" value="{{rules.valueMode === 'ownershipDays' ? 0 : 1}}" bindchange="ruleValueMode"><view class="control picker">{{rules.valueMode === 'ownershipDays' ? '按持有天数' : '按使用次数'}}</view></picker></label></block><block wx:if="{{rules.kind === 'renewal'}}"><view class="switch-row"><text>循环续期</text><switch color="#187348" checked="{{rules.recurring}}" data-field="recurring" bindchange="ruleSwitch" /></view><block wx:if="{{rules.recurring}}"><label class="field"><view class="field__head">默认续期周期</view><input class="control" type="number" value="{{rules.renewalCycleValue}}" data-field="renewalCycleValue" bindinput="ruleNumber" /></label><label class="field"><view class="field__head">续期周期单位</view><picker range="{{unitOptions}}" value="{{rules.renewalCycleUnit === 'day' ? 0 : rules.renewalCycleUnit === 'week' ? 1 : rules.renewalCycleUnit === 'month' ? 2 : 3}}" data-field="renewalCycleUnit" bindchange="ruleUnit"><view class="control picker">{{rules.renewalCycleUnit === 'day' ? '天' : rules.renewalCycleUnit === 'week' ? '周' : rules.renewalCycleUnit === 'month' ? '月' : '年'}}</view></picker></label></block><view class="switch-row"><text>自动续期</text><switch color="#187348" checked="{{rules.autoRenew}}" data-field="autoRenew" bindchange="ruleSwitch" /></view></block></view></view>
-<view wx:if="{{error}}" class="form-error">{{error}}</view><button class="button submit" bindtap="submit">{{isNew ? '创建物品' : '保存活动记录'}}</button></view></view>
+<view class="page form-page">
+  <block wx:if="{{step === 'choose'}}">
+    <view class="page-header">
+      <view class="page-title">添加</view>
+      <view class="page-description">你想记录什么？</view>
+    </view>
+    <view class="choice-list">
+      <button class="choice-card choice-card--new" bindtap="beginNew">＋ 添加新物品</button>
+      <view wx:if="{{items.length}}" class="section-title">已有物品</view>
+      <button wx:for="{{items}}" wx:key="id" class="choice-card" data-id="{{item.id}}" bindtap="beginExisting">
+        <text class="choice-card__name">{{item.name}}</text>
+        <text class="choice-card__type">{{item.lifecycleType === 'consumable' ? '需要补货' : item.lifecycleType === 'recurringActivity' ? '定期要做' : item.lifecycleType === 'durable' ? '长期使用' : '到期要办'}}</text>
+      </button>
+    </view>
+  </block>
+
+  <block wx:else>
+    <button class="back-button" bindtap="backToChoose">← 返回</button>
+    <view class="page-header">
+      <view class="page-title">{{step === 'new' ? '添加新物品' : '添加记录'}}</view>
+      <view wx:if="{{step === 'existing'}}" class="page-description">为“{{selectedItem.name}}”添加记录</view>
+    </view>
+    <view class="form-card card">
+      <block wx:if="{{step === 'new'}}">
+        <label class="field">
+          <view class="field__head">物品名称<text class="required">必填</text></view>
+          <input class="control" maxlength="60" value="{{name}}" data-field="name" bindinput="input" placeholder="请输入名称" />
+        </label>
+        <label class="field">
+          <view class="field__head">物品类型<text class="required">必填</text><view class="help-button" role="button" aria-label="了解物品类型" catchtap="showTypeHelp">?</view></view>
+          <picker range="{{typeOptions}}" range-key="label" value="{{typeIndex}}" bindchange="chooseType">
+            <view class="control picker">{{typeOptions[typeIndex].label}}</view>
+          </picker>
+        </label>
+        <label class="field">
+          <view class="field__head">货币<text wx:if="{{type === 'durable' ? form.purchasePrice !== '' : form.cost !== ''}}" class="required">必填</text><text class="hint">填写金额时必填</text><view class="help-button" role="button" aria-label="了解物品货币" catchtap="showCurrencyHelp">?</view></view>
+          <input class="control" maxlength="24" value="{{currency}}" data-field="currency" bindinput="input" placeholder="例如：日元、人民币、USD" />
+        </label>
+      </block>
+
+      <view class="section-title">{{type === 'durable' && step === 'new' ? '物品信息' : '本次记录'}}</view>
+      <label class="field">
+        <view class="field__head">{{typeInfo.dateLabel}}<text class="required">必填</text></view>
+        <picker mode="date" value="{{form.date}}" data-field="date" bindchange="chooseDate">
+          <view class="control picker">{{form.date}}</view>
+        </picker>
+      </label>
+      <block wx:if="{{typeInfo.name === '需要补货'}}">
+        <label class="field"><view class="field__head">本次补货数量</view><input class="control" type="digit" value="{{form.quantity}}" data-field="quantity" bindinput="formInput" placeholder="可选" /></label>
+        <label class="field"><view class="field__head">数量单位<text wx:if="{{step === 'new'}}" class="required">必填</text></view><input class="control" value="{{step === 'new' ? unit : selectedItem.unit}}" data-field="unit" bindinput="input" disabled="{{step !== 'new'}}" placeholder="袋、盒、卷、包" /></label>
+      </block>
+      <label wx:if="{{typeInfo.name === '定期要做'}}" class="field"><view class="field__head">地点或服务商</view><input class="control" value="{{form.serviceProvider}}" data-field="serviceProvider" bindinput="formInput" placeholder="可选" /></label>
+      <block wx:if="{{typeInfo.name === '长期使用' && step === 'new'}}">
+        <label class="field"><view class="field__head">购买价格<text wx:if="{{currency}}">（{{currency}}）</text></view><input class="control" type="digit" value="{{form.purchasePrice}}" data-field="purchasePrice" bindinput="formInput" placeholder="可选" /></label>
+        <label class="field"><view class="field__head">型号</view><input class="control" value="{{form.model}}" data-field="model" bindinput="formInput" placeholder="可选" /></label>
+        <label class="field"><view class="field__head">保修截止日期</view><picker mode="date" value="{{form.warrantyEndsAt}}" data-field="warrantyEndsAt" bindchange="chooseDate"><view class="control picker">{{form.warrantyEndsAt || '请选择'}}</view></picker></label>
+      </block>
+      <label wx:if="{{step === 'existing' && selectedItem.lifecycleType === 'durable' && (selectedItem.rules.trackUsage || selectedItem.rules.trackMaintenance)}}" class="field"><view class="field__head">本次操作</view><picker range="{{actionOptions}}" value="0" bindchange="chooseAction"><view class="control picker">{{form.action === 'usage' ? '使用一次' : '已维护'}}</view></picker></label>
+      <view wx:if="{{step === 'existing' && selectedItem.lifecycleType === 'durable' && !selectedItem.rules.trackUsage && !selectedItem.rules.trackMaintenance}}" class="form-error">这个物品尚未开启使用或维护记录，请先在详情中调整提醒设置。</view>
+      <label wx:if="{{typeInfo.name === '到期要办'}}" class="field"><view class="field__head">新的到期日期<text class="required">必填</text></view><picker mode="date" value="{{form.expiryDate}}" data-field="expiryDate" bindchange="chooseDate"><view class="control picker">{{form.expiryDate || '请选择'}}</view></picker></label>
+      <view wx:if="{{typeInfo.name === '到期要办'}}" class="switch-row"><text>自动续期</text><switch color="#187348" checked="{{form.autoRenew}}" data-field="autoRenew" bindchange="toggle" /></view>
+      <label wx:if="{{step === 'existing' && !selectedItem.currency && typeInfo.name !== '长期使用'}}" class="field"><view class="field__head">货币<text wx:if="{{form.cost !== ''}}" class="required">必填</text><text class="hint">填写金额时必填</text></view><input class="control" maxlength="24" value="{{recordCurrency}}" data-field="recordCurrency" bindinput="input" placeholder="例如：日元、人民币、USD" /></label>
+      <label wx:if="{{typeInfo.name !== '长期使用'}}" class="field"><view class="field__head">本次费用<text wx:if="{{step === 'new' ? currency : (selectedItem.currency || recordCurrency)}}">（{{step === 'new' ? currency : (selectedItem.currency || recordCurrency)}}）</text></view><input class="control" type="digit" value="{{form.cost}}" data-field="cost" bindinput="formInput" placeholder="可选" /></label>
+      <label class="field"><view class="field__head">备注</view><textarea class="control control--textarea" maxlength="500" value="{{form.notes}}" data-field="notes" bindinput="formInput" placeholder="可选" /></label>
+
+      <view wx:if="{{step === 'new'}}" class="rules soft-panel">
+        <view class="rules__toggle" bindtap="toggleRules"><view><text class="rules__title">提醒设置</text><text class="rules__summary">{{rulesSummary}}</text></view><text>{{rulesOpen ? '⌃' : '⌄'}}</text></view>
+        <view wx:if="{{rulesOpen}}" class="rules__fields">
+          <label class="field"><view class="field__head">{{rules.kind === 'durable' ? '预计使用时间' : rules.kind === 'renewal' ? '提前提醒天数' : '建议间隔'}}</view><input class="control" type="number" value="{{rules.kind === 'durable' ? rules.expectedLifeValue : rules.kind === 'renewal' ? rules.remindBeforeDays : rules.cycleValue}}" data-field="{{rules.kind === 'durable' ? 'expectedLifeValue' : rules.kind === 'renewal' ? 'remindBeforeDays' : 'cycleValue'}}" bindinput="ruleNumber" /></label>
+          <label wx:if="{{rules.kind === 'consumable' || rules.kind === 'recurringActivity'}}" class="field"><view class="field__head">间隔单位</view><picker range="{{unitOptions}}" value="{{rules.cycleUnit === 'day' ? 0 : rules.cycleUnit === 'week' ? 1 : rules.cycleUnit === 'month' ? 2 : 3}}" data-field="cycleUnit" bindchange="ruleUnit"><view class="control picker">{{rules.cycleUnit === 'day' ? '天' : rules.cycleUnit === 'week' ? '周' : rules.cycleUnit === 'month' ? '月' : '年'}}</view></picker></label>
+          <label wx:if="{{rules.kind === 'consumable' || rules.kind === 'recurringActivity'}}" class="field"><view class="field__head">提前提醒天数</view><input class="control" type="number" value="{{rules.remindBeforeDays}}" data-field="remindBeforeDays" bindinput="ruleNumber" /></label>
+          <block wx:if="{{rules.kind === 'durable'}}">
+            <label class="field"><view class="field__head">时间单位</view><picker range="{{lifeUnitOptions}}" value="{{rules.expectedLifeUnit === 'month' ? 0 : 1}}" bindchange="ruleLifeUnit"><view class="control picker">{{rules.expectedLifeUnit === 'month' ? '月' : '年'}}</view></picker></label>
+            <view class="switch-row"><text>提醒维护</text><switch color="#187348" checked="{{rules.trackMaintenance}}" data-field="trackMaintenance" bindchange="ruleSwitch" /></view>
+            <view class="switch-row"><text>记录使用次数</text><switch color="#187348" checked="{{rules.trackUsage}}" data-field="trackUsage" bindchange="ruleSwitch" /></view>
+          </block>
+          <block wx:if="{{rules.kind === 'renewal'}}"><view class="switch-row"><text>循环续期</text><switch color="#187348" checked="{{rules.recurring}}" data-field="recurring" bindchange="ruleSwitch" /></view><view class="switch-row"><text>自动续期</text><switch color="#187348" checked="{{rules.autoRenew}}" data-field="autoRenew" bindchange="ruleSwitch" /></view></block>
+        </view>
+      </view>
+      <view wx:if="{{error}}" class="form-error">{{error}}</view>
+      <button class="button submit" bindtap="submit">保存</button>
+    </view>
+  </block>
+  <help-dialog open="{{helpOpen}}" title="{{helpTitle}}" description="{{helpDescription}}" bind:close="closeHelp" />
+</view>

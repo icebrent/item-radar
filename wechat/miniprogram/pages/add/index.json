@@ -1,1 +1,7 @@
-{ "navigationBarTitleText": "添加", "disableScroll": false }
+{
+  "navigationBarTitleText": "添加",
+  "disableScroll": false,
+  "usingComponents": {
+    "help-dialog": "/components/help-dialog/index"
+  }
+}

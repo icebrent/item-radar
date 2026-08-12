@@ -26,7 +26,7 @@ export type LifecycleTrend = ReadyTrend | EmptyTrend
 const DAY_MS = 86_400_000
 const insufficient = (): EmptyTrend => ({ state: 'empty', message: '至少需要2次记录才能生成趋势。' })
 const shortDate = (value: string) => new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'numeric' }).format(new Date(`${value}T12:00:00`))
-const average = (values: number[]) => Math.round(values.reduce((sum, value) => sum + value, 0) / values.length)
+const average = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length
 
 function eventDate(event: ItemEvent): string | undefined {
   const value = event.date
@@ -56,13 +56,13 @@ function intervalTrend(item: Item, events: ItemEvent[]): LifecycleTrend {
   if (matches.length < 2) return insufficient()
   const rules = item.rules
   const referenceDays = rules?.kind === 'consumable' || rules?.kind === 'recurringActivity' ? daysFor(rules.cycleValue, rules.cycleUnit) : undefined
-  return { state: 'ready', kind: 'interval', title: recurring ? '完成间隔' : '补货间隔', points, latest: points.at(-1)?.value, average: average(points.map(point => point.value)), referenceDays }
+  return { state: 'ready', kind: 'interval', title: recurring ? '完成间隔' : '补货间隔', points, latest: points.at(-1)?.value, average: Math.round(average(points.map(point => point.value))), referenceDays }
 }
 
 function usageCostTrend(item: Item, events: ItemEvent[]): LifecycleTrend {
   if (item.purchasePrice === undefined || !Number.isFinite(item.purchasePrice)) return { state: 'empty', message: '填写购买价格后可查看价值变化。' }
   const matches = matchingEvents(item, events, new Set(['usage']))
-  const points = matches.map(({ date }, index) => ({ date, xLabel: shortDate(date), value: Math.round(item.purchasePrice! / (index + 1)), usageCount: index + 1 }))
+  const points = matches.map(({ date }, index) => ({ date, xLabel: shortDate(date), value: item.purchasePrice! / (index + 1), usageCount: index + 1 }))
   return points.length < 2 ? insufficient() : { state: 'ready', kind: 'usageCost', title: '每次使用成本', points }
 }
 
@@ -88,7 +88,7 @@ function ownershipCostTrend(item: Item, currentDate: string): LifecycleTrend {
     nodes.set(days, { date, xLabel: year === 1 ? '1年' : `${year}年` })
   }
   if (heldDays > 0) nodes.set(heldDays, { date: currentDate, xLabel: '现在' })
-  const points = [...nodes.entries()].sort(([a], [b]) => a - b).map(([days, node]) => ({ ...node, value: Math.round(item.purchasePrice! / days) }))
+  const points = [...nodes.entries()].sort(([a], [b]) => a - b).map(([days, node]) => ({ ...node, value: item.purchasePrice! / days }))
   return points.length < 2 ? insufficient() : { state: 'ready', kind: 'ownershipCost', title: '每日持有成本', points }
 }
 

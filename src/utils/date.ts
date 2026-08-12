@@ -27,5 +27,5 @@ export function formatDate(value?: string): string {
   return new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'short', day: 'numeric' }).format(toDate(value))
 }
 export const unitLabel = (unit: IntervalUnit) => ({ day: '天', week: '周', month: '个月', year: '年' }[unit])
-export const currency = (value: number) => `${new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 0 }).format(value)} 日元`
+export const formatMoney = (value: number, currency: string) => `${new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 8 }).format(value)} ${currency}`
 export const uid = () => crypto.randomUUID()

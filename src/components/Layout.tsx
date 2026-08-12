@@ -6,7 +6,7 @@ export type MainPage = 'radar' | 'items' | 'add' | 'history' | 'settings'
 export function Layout({ page, onNavigate, children }: { page: MainPage; onNavigate: (page: MainPage) => void; children: ReactNode }) {
   const { toast, dismissToast } = useAppData()
   const nav = [
-    { id: 'radar' as const, label: '雷达', icon: Radar },
+    { id: 'radar' as const, label: '首页', icon: Radar },
     { id: 'items' as const, label: '物品', icon: Boxes },
     { id: 'add' as const, label: '添加', icon: Plus, special: true },
     { id: 'history' as const, label: '记录', icon: History },

@@ -1,0 +1,7 @@
+<view wx:if="{{open}}" class="backdrop" bindtap="close">
+  <view class="dialog" role="dialog" aria-label="{{title}}" catchtap="stop">
+    <view class="dialog__title">{{title}}</view>
+    <view class="dialog__description">{{description}}</view>
+    <button class="button" bindtap="close">知道了</button>
+  </view>
+</view>

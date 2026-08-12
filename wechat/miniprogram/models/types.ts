@@ -10,11 +10,11 @@ export type LifecycleRules = ConsumableRules | RecurringActivityRules | DurableR
 
 export interface ObjectTemplate { id: string; name: string; lifecycleType: LifecycleType; defaultRules: LifecycleRules; createdAt: string; updatedAt: string; isBuiltIn: true }
 export interface LifecycleState { expiryDate?: string; autoRenew?: boolean; model?: string; warrantyEndsAt?: string; lastActionAt?: string }
-export interface Item { id: string; name: string; category: ItemCategory; templateId: string; lifecycleType: LifecycleType; rules: LifecycleRules; unit?: string; purchaseDate?: string; purchasePrice?: number; notes?: string; lifecycleState?: LifecycleState; createdAt: string; updatedAt: string }
+export interface Item { id: string; name: string; currency: string; category: ItemCategory; templateId: string; lifecycleType: LifecycleType; rules: LifecycleRules; unit?: string; purchaseDate?: string; purchasePrice?: number; notes?: string; lifecycleState?: LifecycleState; createdAt: string; updatedAt: string }
 export type EventType = 'maintenance' | 'restock' | 'completed' | 'renewed' | 'usage'
 export interface ItemEvent { id: string; itemId: string; type: EventType; date: string; createdAt: string; updatedAt: string; description: string; metadata?: Record<string, unknown> }
 export type Severity = 'overdue' | 'soon' | 'cycleDue' | 'cycleSoon' | 'check' | 'normal'
 export interface ItemStatus { id: string; itemId: string; type: LifecycleType; severity: Severity; title: string; reason: string; detailOnly?: boolean }
-export interface AppData { schemaVersion: 3; items: Item[]; events: ItemEvent[]; templates: ObjectTemplate[] }
+export interface AppData { schemaVersion: 4; items: Item[]; events: ItemEvent[]; templates: ObjectTemplate[] }
 export interface LifecycleRecordInput { date: string; cost?: number; notes?: string; quantity?: number; serviceProvider?: string; expiryDate?: string; autoRenew?: boolean; action?: 'usage' | 'maintenance' }
-export interface CreateItemInput { name: string; category: ItemCategory; template: ObjectTemplate; rules: LifecycleRules; unit?: string; purchaseDate?: string; purchasePrice?: number; notes?: string; model?: string; warrantyEndsAt?: string; initialRecord?: LifecycleRecordInput }
+export interface CreateItemInput { name: string; currency: string; category: ItemCategory; template: ObjectTemplate; rules: LifecycleRules; unit?: string; purchaseDate?: string; purchasePrice?: number; notes?: string; model?: string; warrantyEndsAt?: string; initialRecord?: LifecycleRecordInput }

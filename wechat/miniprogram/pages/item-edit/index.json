@@ -1,1 +1,6 @@
-{ "navigationBarTitleText": "编辑物品" }
+{
+  "navigationBarTitleText": "编辑物品",
+  "usingComponents": {
+    "confirm-dialog": "/components/confirm-dialog/index"
+  }
+}
