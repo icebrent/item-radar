@@ -1,12 +1,12 @@
 import type { LifecycleTrend } from '../../utils/trendData'
-import { formatMoney } from '../../utils/date'
+import { formatTrendAxisValue, summarizeTrend } from '../../utils/trendPresentation'
 
 const emptyTrend: LifecycleTrend = { state: 'empty', message: '' }
 
 Component({
   properties: { trend: { type: Object, value: emptyTrend }, currency: { type: String, value: '' } },
   data: { summary: '' },
-  observers: { 'trend,currency': function (trend: LifecycleTrend, currency: string) { const self = this as any; self.setData({ summary: summarize(trend, currency) }); if (trend?.state === 'ready') setTimeout(() => self.draw(), 0) } },
+  observers: { 'trend,currency': function (trend: LifecycleTrend, currency: string) { const self = this as any; self.setData({ summary: trend.state === 'ready' ? summarizeTrend(trend, currency) : '' }); if (trend?.state === 'ready') setTimeout(() => self.draw(), 0) } },
   lifetimes: { ready() { const self = this as any; if (self.data.trend.state === 'ready') self.draw() } },
   methods: {
     draw() {
@@ -25,11 +25,6 @@ Component({
   },
 })
 
-function summarize(trend: LifecycleTrend, currency: string) {
-  if (trend.state !== 'ready' || trend.latest === undefined || trend.average === undefined) return ''
-  return trend.kind === 'interval' ? `最近一次间隔：${trend.latest}天 · 平均间隔：${trend.average}天` : `最近一次费用：${formatMoney(trend.latest, currency)} · 平均费用：${formatMoney(trend.average, currency)}`
-}
-
 function drawTrend(context: any, width: number, height: number, trend: Extract<LifecycleTrend, { state: 'ready' }>, currency: string) {
   const padding = { top: 14, right: 12, bottom: 30, left: 66 }
   const plotWidth = Math.max(1, width - padding.left - padding.right); const plotHeight = Math.max(1, height - padding.top - padding.bottom)
@@ -43,7 +38,7 @@ function drawTrend(context: any, width: number, height: number, trend: Extract<L
   for (let tick = 0; tick < 4; tick += 1) {
     const ratio = tick / 3; const value = max - ratio * (max - min); const position = padding.top + ratio * plotHeight
     context.beginPath(); context.moveTo(padding.left, position); context.lineTo(width - padding.right, position); context.stroke()
-    context.textAlign = 'right'; context.textBaseline = 'middle'; context.fillText(formatAxis(value, trend.kind === 'interval', currency), padding.left - 7, position)
+    context.textAlign = 'right'; context.textBaseline = 'middle'; context.fillText(formatTrendAxisValue(trend.kind, value, currency), padding.left - 7, position)
   }
   if (trend.referenceDays !== undefined) { context.save(); context.setLineDash([4, 5]); context.strokeStyle = '#78847d'; context.globalAlpha = .55; context.beginPath(); context.moveTo(padding.left, y(trend.referenceDays)); context.lineTo(width - padding.right, y(trend.referenceDays)); context.stroke(); context.restore() }
   context.strokeStyle = '#187348'; context.lineWidth = 2; context.lineJoin = 'round'; context.lineCap = 'round'; context.beginPath()
@@ -52,11 +47,4 @@ function drawTrend(context: any, width: number, height: number, trend: Extract<L
   context.fillStyle = '#78847d'; context.font = '10px sans-serif'; context.textAlign = 'center'; context.textBaseline = 'top'
   const indexes = trend.points.length <= 4 ? trend.points.map((_, index) => index) : [0, Math.round((trend.points.length - 1) / 2), trend.points.length - 1]
   indexes.forEach(index => context.fillText(trend.points[index].xLabel, x(index), height - padding.bottom + 9))
-}
-
-function formatAxis(value: number, interval: boolean, currency: string) {
-  const rounded = Math.abs(value) >= 100 ? Math.round(value) : Math.round(value * 10) / 10
-  if (interval) return `${rounded}天`
-  if (Math.abs(rounded) >= 10000) return `${Math.round(rounded / 100) / 100}万${currency}`
-  return `${rounded}${currency}`
 }

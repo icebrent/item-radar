@@ -35,6 +35,7 @@
 - ✅ 标题单行 ellipsis；普通记录可编辑，purchase 只读；删除前确认相同删除范围。
 - ✅ 统计字段与平均值显示取整规则一致，底层精度不变。
 - ✅ 趋势数据、empty / ready、points、latest、average 和 referenceDays 由 parity test 对照。
+- ✅ 趋势派生值显示取整，原始金额与底层趋势精度保持不变。
 - ⚠️ Web 使用 modal、时间线和 Recharts；微信使用编辑页面、记录卡和 Canvas 2D。
 - ❓ Web 删除后提供短时撤销，微信当前不可撤销。是否要求微信补齐撤销能力，尚无明确产品依据。
 

@@ -7,6 +7,8 @@ import { averageCost as webAverageCost, cycleRecommendation as webRecommendation
 import { defaultRules as wechatDefaultRules, lifecycleIconName as wechatIconName, lifecycleOrder as wechatOrder, lifecycleTypes as wechatTypes, ruleSummary as wechatRuleSummary } from '../../wechat/miniprogram/models/lifecycle'
 import { buildLifecycleTrend as webTrend } from './trendData'
 import { buildLifecycleTrend as wechatTrend } from '../../wechat/miniprogram/utils/trendData'
+import { formatTrendAxisValue as webTrendAxis, formatTrendPointValue as webTrendPoint, summarizeTrend as webTrendSummary } from './trendPresentation'
+import { formatTrendAxisValue as wechatTrendAxis, formatTrendPointValue as wechatTrendPoint, summarizeTrend as wechatTrendSummary } from '../../wechat/miniprogram/utils/trendPresentation'
 import { decodeBackupCode as webDecodeBackupCode, encodeBackupCode as webEncodeBackupCode } from './backupCode'
 import { decodeBackupCode as wechatDecodeBackupCode, encodeBackupCode as wechatEncodeBackupCode } from '../../wechat/miniprogram/utils/backupCode'
 import type { Item as WechatItem, ItemEvent as WechatEvent } from '../../wechat/miniprogram/models/types'
@@ -132,6 +134,27 @@ describe('Web and WeChat lifecycle parity contract', () => {
     expect(wechatRoundedNumber(2.5)).toBe('3')
     expect(webRoundedMoney(19.51, 'USD')).toBe('20 USD')
     expect(wechatRoundedMoney(19.51, 'USD')).toBe('20 USD')
+  })
+
+  it('rounds derived trend values while preserving trend precision and original costs', () => {
+    const intervalTrend = { state: 'ready' as const, kind: 'interval' as const, title: '补货间隔', points: [], latest: 2, average: 1.5 }
+    const renewalTrend = { state: 'ready' as const, kind: 'renewalCost' as const, title: '续期费用', points: [], latest: 19.99, average: 19.505 }
+    const expectations = [
+      [webTrendSummary(intervalTrend, 'USD'), '最近一次间隔：2天 · 平均间隔：2天'],
+      [webTrendSummary(renewalTrend, 'USD'), '最近一次费用：19.99 USD · 平均费用：20 USD'],
+      [webTrendPoint('usageCost', 100 / 3, 'USD'), '33 USD'],
+      [webTrendPoint('ownershipCost', 100 / 3, 'USD'), '33 USD'],
+      [webTrendPoint('renewalCost', 19.99, 'USD'), '19.99 USD'],
+      [webTrendAxis('interval', 1.5, 'USD'), '2天'],
+    ]
+    expect(expectations.map(([actual]) => actual)).toEqual(expectations.map(([, expected]) => expected))
+    expect(wechatTrendSummary(intervalTrend, 'USD')).toBe(webTrendSummary(intervalTrend, 'USD'))
+    expect(wechatTrendSummary(renewalTrend, 'USD')).toBe(webTrendSummary(renewalTrend, 'USD'))
+    expect(wechatTrendPoint('usageCost', 100 / 3, 'USD')).toBe(webTrendPoint('usageCost', 100 / 3, 'USD'))
+    expect(wechatTrendPoint('ownershipCost', 100 / 3, 'USD')).toBe(webTrendPoint('ownershipCost', 100 / 3, 'USD'))
+    expect(wechatTrendPoint('renewalCost', 19.99, 'USD')).toBe(webTrendPoint('renewalCost', 19.99, 'USD'))
+    expect(wechatTrendAxis('interval', 1.5, 'USD')).toBe(webTrendAxis('interval', 1.5, 'USD'))
+    expect(intervalTrend.average).toBe(1.5)
   })
 
   it('round-trips the same backup code across Web and WeChat codecs', () => {
