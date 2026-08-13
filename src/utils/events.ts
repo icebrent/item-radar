@@ -16,14 +16,14 @@ export function eventTypeFor(item: Item, input: LifecycleRecordInput): ItemEvent
   return input.action === 'maintenance' ? 'maintenance' : 'usage'
 }
 
-export function eventMetadata(input: LifecycleRecordInput) {
+export function eventMetadata(input: LifecycleRecordInput, type?: ItemEvent['type']) {
   const metadata: Record<string, unknown> = {}
-  if (input.quantity !== undefined) metadata.quantity = input.quantity
+  if ((type === undefined || type === 'restock') && input.quantity !== undefined) metadata.quantity = input.quantity
   if (input.cost !== undefined) metadata.cost = input.cost
   if (input.notes) metadata.notes = input.notes
-  if (input.serviceProvider) metadata.serviceProvider = input.serviceProvider
-  if (input.expiryDate) metadata.expiryDate = input.expiryDate
-  if (input.autoRenew !== undefined) metadata.autoRenew = input.autoRenew
+  if ((type === undefined || type === 'completed') && input.serviceProvider) metadata.serviceProvider = input.serviceProvider
+  if ((type === undefined || type === 'renewed') && input.expiryDate) metadata.expiryDate = input.expiryDate
+  if ((type === undefined || type === 'renewed') && input.autoRenew !== undefined) metadata.autoRenew = input.autoRenew
   return metadata
 }
 

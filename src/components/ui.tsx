@@ -1,6 +1,6 @@
 import { cloneElement, isValidElement, useId, useState, type ButtonHTMLAttributes, type ReactElement, type ReactNode } from 'react'
-import { AlertCircle, Camera, Coffee, Gamepad2, Headphones, Package, Plug, ShoppingBag, Sparkles, Wrench, X } from 'lucide-react'
-import type { ItemCategory, LifecycleType, Severity } from '../models/types'
+import { AlertCircle, CalendarClock, Gamepad2, Package, Repeat2, ShoppingBag, Sparkles, X } from 'lucide-react'
+import type { LifecycleType, Severity } from '../models/types'
 import { lifecycleTypes } from '../models/lifecycle'
 import { severityLabel } from '../utils/status'
 import { useModalDialog } from '../hooks/useModalDialog'
@@ -17,14 +17,11 @@ export function EmptyState({ title, description, action }: { title: string; desc
   return <div className="empty-state"><div className="empty-icon"><Sparkles size={24} /></div><h3>{title}</h3>{description && <p>{description}</p>}{action}</div>
 }
 
-export function CategoryIcon({ category, size = 22 }: { category: ItemCategory; size?: number }) {
+export function LifecycleIcon({ type, size = 22 }: { type: LifecycleType; size?: number }) {
   const props = { size, strokeWidth: 1.8 }
-  if (category === '家电') return <Plug {...props} />
-  if (category === '数码设备') return <Headphones {...props} />
-  if (category === '耗材') return <ShoppingBag {...props} />
-  if (category === '工具') return <Wrench {...props} />
-  if (category === '兴趣设备') return <Camera {...props} />
-  if (category === '日用品') return <Coffee {...props} />
+  if (type === 'consumable') return <ShoppingBag {...props} />
+  if (type === 'recurringActivity') return <Repeat2 {...props} />
+  if (type === 'renewal') return <CalendarClock {...props} />
   return <Package {...props} />
 }
 
@@ -61,5 +58,5 @@ export function InfoDialog({ title, children, onClose }: { title: string; childr
 
 export function CostIcon({ name }: { name: string }) {
   if (name.includes('游戏')) return <Gamepad2 size={22} />
-  return <CategoryIcon category="其他" />
+  return <Package size={22} />
 }

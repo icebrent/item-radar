@@ -1,12 +1,11 @@
 import { defaultRules, lifecycleOptions, lifecycleTypes, ruleSummary } from '../../models/lifecycle'
-import type { Item, ItemCategory, LifecycleRules, LifecycleType } from '../../models/types'
+import type { Item, LifecycleRules, LifecycleType } from '../../models/types'
 import { itemRepository } from '../../services/itemRepository'
 import { DEFAULT_CURRENCY } from '../../services/storage'
 import { today } from '../../utils/date'
 import { optionalNumber, recordInput, validateRecord, validateRules } from '../../utils/forms'
 import { existingItemStep, initialAddStep, newItemStep, previousAddStep, type AddStep } from '../../utils/addFlow'
 
-const categoryFor = (type: LifecycleType): ItemCategory => type === 'consumable' ? '耗材' : type === 'durable' ? '数码设备' : '其他'
 const blankForm = () => ({ date: today(), cost: '', notes: '', quantity: '', serviceProvider: '', expiryDate: '', autoRenew: false, warrantyEndsAt: '', model: '', purchasePrice: '', action: 'usage' as 'usage' | 'maintenance' })
 
 Page({
@@ -101,7 +100,7 @@ Page({
       const template = itemRepository.load().templates.find(candidate => candidate.lifecycleType === activeType)
       if (!template) return this.setData({ error: '暂时无法创建这个物品，请稍后再试' })
       const input = recordInput(this.data.form)
-      id = itemRepository.createItem({ name, currency, category: categoryFor(activeType), template, rules: this.data.rules, unit: activeType === 'consumable' ? this.data.unit.trim() : undefined, purchaseDate: activeType === 'durable' ? this.data.form.date : undefined, purchasePrice: activeType === 'durable' ? optionalNumber(this.data.form.purchasePrice) : undefined, notes: activeType === 'durable' ? this.data.form.notes.trim() || undefined : undefined, model: activeType === 'durable' ? this.data.form.model.trim() || undefined : undefined, warrantyEndsAt: activeType === 'durable' ? this.data.form.warrantyEndsAt || undefined : undefined, initialRecord: activeType === 'durable' ? undefined : input })
+      id = itemRepository.createItem({ name, currency, template, rules: this.data.rules, unit: activeType === 'consumable' ? this.data.unit.trim() : undefined, purchaseDate: activeType === 'durable' ? this.data.form.date : undefined, purchasePrice: activeType === 'durable' ? optionalNumber(this.data.form.purchasePrice) : undefined, notes: activeType === 'durable' ? this.data.form.notes.trim() || undefined : undefined, model: activeType === 'durable' ? this.data.form.model.trim() || undefined : undefined, warrantyEndsAt: activeType === 'durable' ? this.data.form.warrantyEndsAt || undefined : undefined, initialRecord: activeType === 'durable' ? undefined : input })
     }
     wx.showToast({ title: item ? '记录已保存' : '物品已创建', icon: 'success' })
     wx.switchTab({ url: '/pages/items/index', success: () => setTimeout(() => wx.navigateTo({ url: `/pages/item-detail/index?id=${encodeURIComponent(id)}&source=items` }), 50) })

@@ -1,6 +1,7 @@
 export type LifecycleType = 'consumable' | 'recurringActivity' | 'durable' | 'renewal'
 export type IntervalUnit = 'day' | 'week' | 'month' | 'year'
 export type ItemCategory = '家电' | '数码设备' | '日用品' | '耗材' | '工具' | '兴趣设备' | '其他'
+export const LEGACY_CATEGORY: ItemCategory = '其他'
 
 export interface ConsumableRules { kind: 'consumable'; cycleValue: number; cycleUnit: Exclude<IntervalUnit, 'year'>; remindBeforeDays: number }
 export interface RecurringActivityRules { kind: 'recurringActivity'; cycleValue: number; cycleUnit: IntervalUnit; remindBeforeDays: number }
@@ -30,6 +31,7 @@ export interface Item {
   id: string
   name: string
   currency: string
+  /** @deprecated schema v4 compatibility field only; current product logic must not use it. */
   category: ItemCategory
   templateId: string
   lifecycleType: LifecycleType
@@ -82,7 +84,6 @@ export interface LifecycleRecordInput {
 export interface CreateItemInput {
   name: string
   currency: string
-  category: ItemCategory
   template: ObjectTemplate
   rules: LifecycleRules
   unit?: string

@@ -4,14 +4,13 @@ import { LifecycleRulesFields } from '../components/LifecycleRulesEditor'
 import { Button, Field, HelpButton } from '../components/ui'
 import { useAppData } from '../hooks/useAppData'
 import { defaultRules, lifecycleOrder, lifecycleTypes, ruleSummary } from '../models/lifecycle'
-import type { Item, ItemCategory, LifecycleRecordInput, LifecycleRules, LifecycleType } from '../models/types'
+import type { Item, LifecycleRecordInput, LifecycleRules, LifecycleType } from '../models/types'
 import { DEFAULT_CURRENCY } from '../services/storage'
 import { today } from '../utils/date'
 import { existingItemStep, initialAddStep, newItemStep, previousAddStep, type AddStep } from '../utils/addFlow'
 
 interface Form { date: string; cost: string; notes: string; quantity: string; serviceProvider: string; expiryDate: string; autoRenew: boolean; warrantyEndsAt: string; model: string; purchasePrice: string; action: 'usage' | 'maintenance' }
 const blank = (): Form => ({ date: today(), cost: '', notes: '', quantity: '', serviceProvider: '', expiryDate: '', autoRenew: false, warrantyEndsAt: '', model: '', purchasePrice: '', action: 'usage' })
-const categoryFor = (type: LifecycleType): ItemCategory => type === 'consumable' ? '耗材' : type === 'durable' ? '数码设备' : '其他'
 const moneyFieldLabel = (label: string, currency: string) => currency.trim() ? `${label}（${currency.trim()}）` : label
 
 export function AddItemPage({ onCancel, onCreated }: { onCancel: () => void; onCreated: (id: string) => void }) {
@@ -59,7 +58,7 @@ export function AddItemPage({ onCancel, onCreated }: { onCancel: () => void; onC
     const template = app.data.templates.find(candidate => candidate.lifecycleType === type)
     if (!template) { fail('暂时无法创建这个物品，请稍后再试', 'form'); return }
     const input = recordInput()
-    const id = app.createItem({ name: trimmed, currency: trimmedCurrency, category: categoryFor(type), template, rules, unit: type === 'consumable' ? unit.trim() : undefined, purchaseDate: type === 'durable' ? form.date : undefined, purchasePrice: type === 'durable' && form.purchasePrice !== '' ? Number(form.purchasePrice) : undefined, notes: type === 'durable' ? form.notes.trim() || undefined : undefined, model: type === 'durable' ? form.model.trim() || undefined : undefined, warrantyEndsAt: type === 'durable' ? form.warrantyEndsAt || undefined : undefined, initialRecord: type === 'durable' ? undefined : input })
+    const id = app.createItem({ name: trimmed, currency: trimmedCurrency, template, rules, unit: type === 'consumable' ? unit.trim() : undefined, purchaseDate: type === 'durable' ? form.date : undefined, purchasePrice: type === 'durable' && form.purchasePrice !== '' ? Number(form.purchasePrice) : undefined, notes: type === 'durable' ? form.notes.trim() || undefined : undefined, model: type === 'durable' ? form.model.trim() || undefined : undefined, warrantyEndsAt: type === 'durable' ? form.warrantyEndsAt || undefined : undefined, initialRecord: type === 'durable' ? undefined : input })
     onCreated(id)
   }
 
@@ -77,7 +76,7 @@ export function AddItemPage({ onCancel, onCreated }: { onCancel: () => void; onC
         {activeType === 'durable' && !isNew && activeRules.kind === 'durable' && !activeRules.trackUsage && !activeRules.trackMaintenance && <p className="inline-hint">这个物品尚未开启使用或维护记录。请先进入详情调整提醒设置。</p>}
         {activeType === 'renewal' && <><Field label="新的到期日期" required error={errorField === 'expiryDate' ? error : undefined}><input ref={expiryRef} type="date" value={form.expiryDate} onInput={event => set('expiryDate', event.currentTarget.value)} /></Field><label className="check-field"><input type="checkbox" checked={form.autoRenew} onChange={event => set('autoRenew', event.target.checked)} /><span>自动续期</span></label></>}
         {!isNew && item && !item.currency && activeType !== 'durable' && <Field label="货币" required={enteredAmount} hint="填写金额时必填" error={errorField === 'currency' ? error : undefined}><input ref={currencyRef} value={recordCurrency} maxLength={24} onChange={event => { setRecordCurrency(event.target.value); clearFieldError('currency') }} placeholder="例如：日元、人民币、USD" /></Field>}
-        {activeType !== 'durable' && <Field label={moneyFieldLabel(activeType === 'consumable' ? '本次购买价格' : '本次费用', activeCurrency)} error={errorField === 'cost' ? error : undefined}><input ref={costRef} type="number" min="0" step="any" value={form.cost} onChange={event => set('cost', event.target.value)} placeholder="可选" /></Field>}
+        {activeType !== 'durable' && <Field label={moneyFieldLabel('本次费用', activeCurrency)} error={errorField === 'cost' ? error : undefined}><input ref={costRef} type="number" min="0" step="any" value={form.cost} onChange={event => set('cost', event.target.value)} placeholder="可选" /></Field>}
         <Field label="备注"><textarea rows={3} maxLength={500} value={form.notes} onChange={event => set('notes', event.target.value)} placeholder="可选" /></Field></div>
       {isNew && <div className="rules-panel"><button type="button" className="rules-toggle" aria-expanded={rulesOpen} aria-controls="new-item-rules" onClick={() => setRulesOpen(open => !open)}><span><strong>提醒设置</strong><small>{ruleSummary(rules)}</small></span><ChevronDown size={18} className={rulesOpen ? 'open' : ''} /></button>{rulesOpen && <div className="rules-fields" id="new-item-rules"><LifecycleRulesFields rules={rules} onChange={setRules} /></div>}</div>}
       {!isNew && <div className="rules-panel"><strong>提醒设置</strong><p>{ruleSummary(activeRules)}</p></div>}

@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from 'recharts'
 import type { Item, ItemEvent } from '../models/types'
+import { ruleSummary } from '../models/lifecycle'
 import { formatDate, formatMoney } from '../utils/date'
 import { buildLifecycleTrend, type ReadyTrend, type TrendPoint } from '../utils/trendData'
 
@@ -35,7 +36,7 @@ export function LifecycleTrendChart({ item, events }: LifecycleTrendChartProps) 
   const isInterval = trend.kind === 'interval'
   const valueName = isInterval ? '间隔天数' : trend.kind === 'usageCost' ? '平均每次成本' : trend.kind === 'ownershipCost' ? '平均每日成本' : '续期费用'
   return <article className="tracker-card trend-card">
-    <div className="trend-card__head"><h3>{trend.title}</h3>{trend.referenceDays !== undefined && <span>提醒设置：{trend.referenceDays}天</span>}</div>
+    <div className="trend-card__head"><h3>{trend.title}</h3><span>当前规则：{ruleSummary(item.rules)}</span></div>
     <div className="trend-chart" role="img" aria-label={`${trend.title}折线图，共${trend.points.length}个数据点`}>
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={trend.points} margin={{ top: 12, right: 8, bottom: 0, left: -12 }}>

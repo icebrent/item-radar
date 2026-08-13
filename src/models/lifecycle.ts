@@ -8,6 +8,7 @@ export const lifecycleTypes: Record<LifecycleType, { name: string; description: 
 }
 
 export const lifecycleOrder = Object.keys(lifecycleTypes) as LifecycleType[]
+export const lifecycleIconText: Record<LifecycleType, string> = { consumable: '补', recurringActivity: '循', durable: '物', renewal: '期' }
 
 export function defaultRules(type: LifecycleType): LifecycleRules {
   if (type === 'consumable') return { kind: type, cycleValue: 30, cycleUnit: 'day', remindBeforeDays: 5 }

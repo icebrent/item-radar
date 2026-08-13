@@ -73,8 +73,8 @@ h1, h2, h3, h4, p { margin-top: 0; }
 .status-card--expanded .status-card__chevron { transform: rotate(180deg); }
 .status-card__details { padding: 10px 12px 12px; border-top: 1px solid #edf0ee; }
 .status-card__details > .severity { margin-bottom: 10px; }
-.category-icon { flex: none; width: 42px; height: 42px; display: grid; place-items: center; color: var(--green); background: var(--green-soft); border-radius: 12px; }
-.category-icon--large { width: 52px; height: 52px; border-radius: 15px; }
+.lifecycle-icon { flex: none; width: 42px; height: 42px; display: grid; place-items: center; color: var(--green); background: var(--green-soft); border-radius: 12px; }
+.lifecycle-icon--large { width: 52px; height: 52px; border-radius: 15px; }
 .severity { width: max-content; display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px; border-radius: 20px; color: #41604f; background: var(--green-soft); font-size: 10px; font-weight: 600; white-space: nowrap; }
 .severity > span { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .severity--overdue, .severity--urgent { color: var(--red); background: var(--red-soft); }

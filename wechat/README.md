@@ -1,6 +1,6 @@
 # 家物拾记微信小程序
 
-这是“家物拾记”的原生微信小程序客户端，与 Web 客户端保持领域行为一致。Web 客户端仍是 canonical implementation reference；此目录不使用 React、Vite、WebView、跨端框架、后端、云开发、登录或网络请求。
+这是“家物拾记”的原生微信小程序客户端，与 Web 客户端属于同一个产品并共享同一套领域语义。Web 客户端仍是 canonical implementation reference；此目录不使用 React、Vite、WebView、跨端框架、后端、云开发、登录或网络请求。
 
 ## 项目边界
 
@@ -11,6 +11,8 @@
 - `miniprogram/pages/`：Radar、Items、Add、History、Settings、Item Detail 以及编辑页。
 - `miniprogram/components/`：危险操作确认、普通帮助和空状态组件。
 - `tests/`：可在 Node/Vitest 中运行的领域一致性和 Storage adapter 测试，不进入小程序运行目录。
+
+`lifecycleType` 是用户可见物品类型、类型视觉与领域行为的唯一来源。`category` 已 deprecated，仅作为 schema v4 legacy compatibility field 保留：不展示、不编辑、不参与图标或业务逻辑，新建 Item 只写入统一占位值，旧 Item 原值保持不变。详细字段契约见 [`../docs/client-parity-contract.md`](../docs/client-parity-contract.md)；同时调用 Web / 微信纯函数的 parity test 位于 [`../src/utils/clientParity.test.ts`](../src/utils/clientParity.test.ts)，通过 `npm test` 运行。
 
 ## AppID 与本地配置
 

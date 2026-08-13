@@ -1,6 +1,6 @@
 # 家物拾记
 
-“家物拾记”是一个移动端优先、数据完全保存在本机的家庭物品记录产品。仓库包含 React/Vite Web 客户端（`src/`）和原生 TypeScript/WXML/WXSS 微信小程序客户端（`wechat/`）。两端使用一致的物品类型、提醒、记录、Item 级货币和状态计算语义，但保持各自的平台原生实现。
+“家物拾记”是一个移动端优先、数据完全保存在本机的家庭物品记录产品。仓库包含 React/Vite Web 客户端（`src/`）和原生 TypeScript/WXML/WXSS 微信小程序客户端（`wechat/`）。两端是同一个产品，使用一致的 `lifecycleType`、字段、提醒、记录、统计、Item 级货币和状态计算语义，但保持各自的平台原生 UI。
 
 ## 本地运行
 
@@ -22,6 +22,8 @@ npm run typecheck:wechat
 
 项目使用 Node.js 24.x 和 npm 11.x。`npm run build` 会先执行与 `npm run typecheck` 相同的 Web TypeScript 严格检查；构建产物位于 `dist/`，可直接部署到 Vercel。Web 数据保存在当前浏览器的 `localStorage` 中。
 
+跨客户端领域一致性测试位于 [`src/utils/clientParity.test.ts`](./src/utils/clientParity.test.ts)，包含在 `npm test` 中。详细字段与维护规则只在 [`docs/client-parity-contract.md`](./docs/client-parity-contract.md) 维护。
+
 ## 微信小程序
 
 `wechat/` 是不依赖 React、Vite、跨端框架、WebView、后端或网络请求的原生 TypeScript 小程序。业务数据通过独立 storage adapter 保存在当前设备，使用 `schemaVersion: 4` 的 `AppData` 契约。Web 和微信都会在首次读取时把 `item-radar:data:v3` 无损迁移到 `item-radar:data:v4`，为每个旧 Item 补充 `currency: "日元"`。
@@ -33,6 +35,8 @@ npm run typecheck:wechat
 开发者工具会生成的 `wechat/project.private.config.json` 已被 Git 忽略。未来代码上传私钥、AppSecret 或其他凭据应放在已忽略的 `wechat/secrets/` 或本机安全配置中，不得提交。仓库不包含自动上传或发布配置；微信端当前也不实现备份导入导出、Web/微信同步、云同步或登录。详情中的 Web 折线图在小程序端暂以信息等价的趋势摘要呈现。
 
 每个 Item 都有一个自由文本 `currency`，新建时默认值为“日元”。没有金额的物品可以暂不设置货币；一旦填写购买价格或任一 Event 的 `cost`，货币就必须填写。购买价格和所有关联 Event 的 `cost` 都使用 Item 的货币显示，Event 不重复保存货币。产品不联网获取汇率，也不进行货币换算或跨 Item 金额汇总。
+
+`lifecycleType` 是当前用户真正使用的物品类型，也是名称、图标和领域行为的唯一来源。`category` 已 deprecated，仅作为 schema v4 legacy compatibility field 保留；界面不展示或编辑它，业务逻辑不依赖它，新建 Item 只写入统一兼容占位值。已有 Item 的 category 原值不会被迁移或改写。
 
 ## Web 数据备份
 
