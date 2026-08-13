@@ -293,7 +293,9 @@ dd { margin: 0; color: #333f38; font-weight: 600; font-size: 13px; overflow-wrap
 .info-dialog__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .info-dialog__head h3 { margin: 0; }
 .info-dialog__content { margin-top: 14px; color: var(--muted); font-size: 13px; line-height: 1.65; }
-.context-help { display: flex; align-items: center; gap: 7px; margin-top: 7px; color: var(--muted); font-size: 11px; }
+.type-field .field__label { align-items: center; }
+.type-field .field__label label { color: inherit; font: inherit; }
+.type-field .help-button { width: 20px; height: 20px; flex: none; }
 
 @media (min-width: 700px) {
   .page { padding: 38px 30px 60px; }

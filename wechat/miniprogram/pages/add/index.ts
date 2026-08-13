@@ -1,7 +1,7 @@
 import { defaultRules, lifecycleOptions, lifecycleTypes, ruleSummary } from '../../models/lifecycle'
 import type { Item, LifecycleRules, LifecycleType } from '../../models/types'
 import { itemRepository } from '../../services/itemRepository'
-import { DEFAULT_CURRENCY } from '../../services/storage'
+import { DEFAULT_NEW_ITEM_CURRENCY } from '../../services/storage'
 import { today } from '../../utils/date'
 import { optionalNumber, recordInput, validateRecord, validateRules } from '../../utils/forms'
 import { existingItemStep, initialAddStep, newItemStep, previousAddStep, type AddStep } from '../../utils/addFlow'
@@ -21,7 +21,7 @@ Page({
     usageModeOptions: ['持续使用', '按次使用'],
     valueModeOptions: ['按持有天数', '按使用次数'],
     name: '',
-    currency: DEFAULT_CURRENCY,
+    currency: DEFAULT_NEW_ITEM_CURRENCY,
     recordCurrency: '',
     type: 'consumable' as LifecycleType,
     typeOptions: lifecycleOptions,
@@ -42,7 +42,7 @@ Page({
     this.setData({ items, selectedItem: null, step: initialAddStep(), selectedId: '', error: '' })
   },
   beginNew() {
-    this.setData({ step: newItemStep(), selectedId: '', currency: DEFAULT_CURRENCY, recordCurrency: '', form: blankForm(), error: '' })
+    this.setData({ step: newItemStep(), selectedId: '', currency: DEFAULT_NEW_ITEM_CURRENCY, recordCurrency: '', form: blankForm(), error: '' })
   },
   beginExisting(event: MiniProgramTapEvent) {
     const selectedId = event.currentTarget.dataset.id
@@ -55,7 +55,7 @@ Page({
   },
   backToChoose() { this.setData({ step: previousAddStep(), selectedId: '', selectedItem: null, recordCurrency: '', error: '' }) },
   showCurrencyHelp() { this.setData({ helpOpen: true, helpTitle: '货币如何使用', helpDescription: '没有记录金额时可以留空。填写金额后，这个物品的费用、统计和趋势都会使用这里的货币名称，不会联网换算。' }) },
-  showTypeHelp() { this.setData({ helpOpen: true, helpTitle: '怎样选择物品类型', helpDescription: '需要补货：会慢慢用完的东西。定期要做：隔一段时间再做一次的事情。长期使用：会长期持有、可能需要维护的物品。到期要办：有明确到期时间的事项。' }) },
+  showTypeHelp() { this.setData({ helpOpen: true, helpTitle: '怎样选择物品类型', helpDescription: '需要补货：会慢慢用完的东西。\n定期要做：隔一段时间再做一次的事情。\n长期使用：会长期持有、可能需要维护的物品。\n到期要办：有明确到期时间的事项。' }) },
   closeHelp() { this.setData({ helpOpen: false }) },
   chooseType(event: MiniProgramPickerEvent) {
     const index = Number(event.detail.value)

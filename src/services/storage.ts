@@ -3,7 +3,8 @@ import type { AppData } from '../models/types'
 
 export const STORAGE_KEY = 'item-radar:data:v4'
 export const LEGACY_STORAGE_KEY = 'item-radar:data:v3'
-export const DEFAULT_CURRENCY = '日元'
+export const DEFAULT_NEW_ITEM_CURRENCY = '人民币'
+export const LEGACY_MIGRATION_CURRENCY = '日元'
 
 const lifecycleTypes = ['consumable', 'recurringActivity', 'durable', 'renewal'] as const
 const eventTypes = ['maintenance', 'restock', 'completed', 'renewed', 'usage'] as const
@@ -54,7 +55,7 @@ export const isV3AppData = (value: unknown) => isDataVersion(value, 3)
 export function migrateV3(value: unknown): AppData | undefined {
   if (!isV3AppData(value)) return undefined
   const data = value as { items: Record<string, unknown>[]; events: AppData['events']; templates: AppData['templates'] }
-  return { schemaVersion: 4, items: data.items.map(item => ({ ...item, currency: DEFAULT_CURRENCY })) as unknown as AppData['items'], events: data.events, templates: data.templates }
+  return { schemaVersion: 4, items: data.items.map(item => ({ ...item, currency: LEGACY_MIGRATION_CURRENCY })) as unknown as AppData['items'], events: data.events, templates: data.templates }
 }
 
 export function parseItemRadarImport(text: string): { ok: true; data: AppData } | { ok: false; reason: 'json' | 'schema' } {

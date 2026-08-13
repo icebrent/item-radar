@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultRules } from '../models/lifecycle'
 import { formatMoney } from '../utils/date'
-import { DEFAULT_CURRENCY, LEGACY_STORAGE_KEY, STORAGE_KEY, freshData, isAppData, loadData, migrateV3, parseItemRadarImport, saveData } from './storage'
+import { DEFAULT_NEW_ITEM_CURRENCY, LEGACY_MIGRATION_CURRENCY, LEGACY_STORAGE_KEY, STORAGE_KEY, freshData, isAppData, loadData, migrateV3, parseItemRadarImport, saveData } from './storage'
 
 function memoryStorage(): Storage {
   const data = new Map<string, string>()
@@ -34,13 +34,18 @@ describe('item data storage contract', () => {
     localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(legacy))
     const migrated = loadData()
     expect(migrated.schemaVersion).toBe(4)
-    expect(migrated.items[0]).toEqual({ ...legacy.items[0], currency: DEFAULT_CURRENCY })
+    expect(migrated.items[0]).toEqual({ ...legacy.items[0], currency: LEGACY_MIGRATION_CURRENCY })
     expect(migrated.events).toEqual(legacy.events)
     expect(migrated.templates).toEqual(legacy.templates)
     expect(migrated.items[0].purchasePrice).toBe(10000.5)
     expect(migrated.events[0].metadata?.cost).toBe(19.99)
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual(migrated)
     expect(loadData()).toEqual(migrated)
+  })
+
+  it('uses renminbi for new items without changing the legacy migration currency', () => {
+    expect(DEFAULT_NEW_ITEM_CURRENCY).toBe('人民币')
+    expect(LEGACY_MIGRATION_CURRENCY).toBe('日元')
   })
 
   it('accepts v3 and v4 backups and rejects invalid files', () => {

@@ -5,7 +5,7 @@ import { Button, Field, HelpButton } from '../components/ui'
 import { useAppData } from '../hooks/useAppData'
 import { defaultRules, lifecycleOrder, lifecycleTypes, ruleSummary } from '../models/lifecycle'
 import type { Item, LifecycleRecordInput, LifecycleRules, LifecycleType } from '../models/types'
-import { DEFAULT_CURRENCY } from '../services/storage'
+import { DEFAULT_NEW_ITEM_CURRENCY } from '../services/storage'
 import { today } from '../utils/date'
 import { existingItemStep, initialAddStep, newItemStep, previousAddStep, type AddStep } from '../utils/addFlow'
 
@@ -18,7 +18,7 @@ export function AddItemPage({ onCancel, onCreated }: { onCancel: () => void; onC
   const items = useMemo(() => [...app.data.items].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN')), [app.data.items])
   const [step, setStep] = useState<AddStep>(initialAddStep)
   const [name, setName] = useState('')
-  const [currency, setCurrency] = useState(DEFAULT_CURRENCY)
+  const [currency, setCurrency] = useState(DEFAULT_NEW_ITEM_CURRENCY)
   const [recordCurrency, setRecordCurrency] = useState('')
   const [type, setType] = useState<LifecycleType>('consumable')
   const [rules, setRules] = useState<LifecycleRules>(defaultRules('consumable'))
@@ -36,7 +36,7 @@ export function AddItemPage({ onCancel, onCreated }: { onCancel: () => void; onC
   const enteredAmount = isNew ? (activeType === 'durable' ? form.purchasePrice !== '' : form.cost !== '') : form.cost !== ''
   const clearFieldError = (field: string) => { if (errorField === field) { setError(''); setErrorField('') } }
   const set = <K extends keyof Form>(key: K, value: Form[K]) => { setForm(previous => ({ ...previous, [key]: value })); clearFieldError(key) }
-  const beginNew = () => { setStep(newItemStep()); setCurrency(DEFAULT_CURRENCY); setRecordCurrency(''); setForm(blank()); setError(''); setErrorField('') }
+  const beginNew = () => { setStep(newItemStep()); setCurrency(DEFAULT_NEW_ITEM_CURRENCY); setRecordCurrency(''); setForm(blank()); setError(''); setErrorField('') }
   const beginExisting = (selected: Item) => { setStep(existingItemStep(selected.id)); setRecordCurrency(selected.currency); setForm({ ...blank(), autoRenew: selected.lifecycleState?.autoRenew ?? false, action: selected.rules.kind === 'durable' && selected.rules.trackMaintenance && !selected.rules.trackUsage ? 'maintenance' : 'usage' }); setError(''); setErrorField('') }
   const goBack = () => { if (step.kind === 'choose') onCancel(); else { setStep(previousAddStep()); setRecordCurrency(''); setError(''); setErrorField('') } }
   const changeType = (next: LifecycleType) => { setType(next); setRules(defaultRules(next)); setForm(blank()); setRulesOpen(false) }
@@ -66,7 +66,7 @@ export function AddItemPage({ onCancel, onCreated }: { onCancel: () => void; onC
 
   return <div className="page form-page quick-add"><header className="form-header"><Button variant="ghost" onClick={goBack}><ArrowLeft size={18} />返回</Button><span>{isNew ? '添加新物品' : `为“${item?.name}”添加记录`}</span><small /></header>
     <section className="form-section"><div className="form-title"><h1>{isNew ? '添加新物品' : `为“${item?.name}”添加记录`}</h1></div>
-      {isNew && <><div className="identity-row"><Field label="物品名称" required error={errorField === 'name' ? error : undefined}><input ref={nameRef} value={name} maxLength={60} onChange={event => { setName(event.target.value); clearFieldError('name') }} placeholder="请输入名称" /></Field><Field label="物品类型" required><select value={type} onChange={event => changeType(event.target.value as LifecycleType)}>{lifecycleOrder.map(id => <option value={id} key={id}>{lifecycleTypes[id].name}</option>)}</select></Field></div><div className="context-help"><HelpButton label="了解物品类型" title="怎样选择物品类型"><p><strong>需要补货：</strong>会慢慢用完的东西。<br /><strong>定期要做：</strong>隔一段时间再做一次的事情。<br /><strong>长期使用：</strong>会长期持有、可能需要维护的物品。<br /><strong>到期要办：</strong>有明确到期时间的事项。</p></HelpButton><span>不确定怎样选择？</span></div></>}
+      {isNew && <div className="identity-row"><Field label="物品名称" required error={errorField === 'name' ? error : undefined}><input ref={nameRef} value={name} maxLength={60} onChange={event => { setName(event.target.value); clearFieldError('name') }} placeholder="请输入名称" /></Field><div className="field type-field"><div className="field__label"><label htmlFor="new-item-lifecycle-type">物品类型</label><em>必填</em><HelpButton label="了解物品类型" title="怎样选择物品类型"><p><strong>需要补货：</strong>会慢慢用完的东西。<br /><strong>定期要做：</strong>隔一段时间再做一次的事情。<br /><strong>长期使用：</strong>会长期持有、可能需要维护的物品。<br /><strong>到期要办：</strong>有明确到期时间的事项。</p></HelpButton></div><select id="new-item-lifecycle-type" value={type} onChange={event => changeType(event.target.value as LifecycleType)}>{lifecycleOrder.map(id => <option value={id} key={id}>{lifecycleTypes[id].name}</option>)}</select></div></div>}
       {isNew && <div className="field-label-with-help"><Field label="货币" required={enteredAmount} hint="填写金额时必填" error={errorField === 'currency' ? error : undefined}><input ref={currencyRef} value={currency} maxLength={24} onChange={event => { setCurrency(event.target.value); clearFieldError('currency') }} placeholder="例如：日元、人民币、USD" /></Field><HelpButton label="了解物品货币" title="货币如何使用"><p>没有记录金额时可以留空。填写金额后，这个物品的费用、统计和趋势都会使用这里的货币名称，不会联网换算。</p></HelpButton></div>}
       <div className="record-fields"><h2>{activeType === 'durable' && isNew ? '物品信息' : '本次记录'}</h2><Field label={lifecycleTypes[activeType].dateLabel} required error={errorField === 'date' ? error : undefined}><input ref={dateRef} type="date" value={form.date} onInput={event => set('date', event.currentTarget.value)} /></Field>
         {activeType === 'consumable' && <div className="field-row"><Field label="本次补货数量" error={errorField === 'quantity' ? error : undefined}><input ref={quantityRef} type="number" min="0.01" step="any" value={form.quantity} onChange={event => set('quantity', event.target.value)} placeholder="可选" /></Field>{isNew ? <Field label="数量单位" required error={errorField === 'unit' ? error : undefined}><input ref={unitRef} maxLength={8} value={unit} onChange={event => { setUnit(event.target.value); clearFieldError('unit') }} placeholder="袋、盒、卷、包" /></Field> : <Field label="数量单位"><input value={item?.unit ?? ''} disabled /></Field>}</div>}
