@@ -22,7 +22,7 @@ npm run typecheck:wechat
 
 项目使用 Node.js 24.x 和 npm 11.x。`npm run build` 会先执行与 `npm run typecheck` 相同的 Web TypeScript 严格检查；构建产物位于 `dist/`，可直接部署到 Vercel。Web 数据保存在当前浏览器的 `localStorage` 中。
 
-跨客户端领域一致性测试位于 [`src/utils/clientParity.test.ts`](./src/utils/clientParity.test.ts)，包含在 `npm test` 中。字段与计算契约维护在 [`docs/client-parity-contract.md`](./docs/client-parity-contract.md)，跨端信息架构、图标、空状态、详情页和趋势视觉规则维护在 [`docs/ui-parity-contract.md`](./docs/ui-parity-contract.md)。
+跨客户端领域一致性测试位于 [`src/utils/clientParity.test.ts`](./src/utils/clientParity.test.ts)，包含在 `npm test` 中。字段与计算契约维护在 [`docs/client-parity-contract.md`](./docs/client-parity-contract.md)，跨端信息架构、图标、空状态、详情页和趋势视觉规则维护在 [`docs/ui-parity-contract.md`](./docs/ui-parity-contract.md)，当前逐页验证状态记录在 [`docs/parity-checklist.md`](./docs/parity-checklist.md)。
 
 ## 微信小程序
 

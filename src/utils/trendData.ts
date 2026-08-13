@@ -56,7 +56,7 @@ function intervalTrend(item: Item, events: ItemEvent[]): LifecycleTrend {
   if (matches.length < 2) return insufficient()
   const rules = item.rules
   const referenceDays = rules?.kind === 'consumable' || rules?.kind === 'recurringActivity' ? daysFor(rules.cycleValue, rules.cycleUnit) : undefined
-  return { state: 'ready', kind: 'interval', title: recurring ? '完成间隔' : '补货间隔', points, latest: points.at(-1)?.value, average: Math.round(average(points.map(point => point.value))), referenceDays }
+  return { state: 'ready', kind: 'interval', title: recurring ? '完成间隔' : '补货间隔', points, latest: points.at(-1)?.value, average: average(points.map(point => point.value)), referenceDays }
 }
 
 function usageCostTrend(item: Item, events: ItemEvent[]): LifecycleTrend {

@@ -11,6 +11,7 @@ Page({
   onLoad(query: Record<string, string>) {
     const data = itemRepository.load()
     const event = query.id ? data.events.find(candidate => candidate.id === query.id) : undefined
+    if (event?.type === 'purchased') { wx.showToast({ title: '购买记录请在物品编辑中修改', icon: 'none' }); setTimeout(() => wx.navigateBack(), 0); return }
     const itemId = query.itemId ?? event?.itemId ?? ''
     const item = data.items.find(candidate => candidate.id === itemId)
     if (!item) return

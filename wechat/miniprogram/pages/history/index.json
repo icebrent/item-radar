@@ -1,1 +1,1 @@
-{ "navigationBarTitleText": "历史记录", "usingComponents": { "empty-state": "/components/empty-state/index" } }
+{ "navigationBarTitleText": "历史记录", "usingComponents": { "empty-state": "/components/empty-state/index", "lifecycle-icon": "/components/lifecycle-icon/index" } }

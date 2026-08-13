@@ -20,4 +20,9 @@ describe('wechat storage adapter', () => {
     expect(isAppData({ ...current, events: [{ ...legacy.events[0], metadata: { cost: 0 } }] })).toBe(false)
     expect(isAppData({ ...current, items: [{ ...current.items[0], currency: '人民币' }], events: [{ ...legacy.events[0], metadata: { cost: 0 } }] })).toBe(true)
   })
+  it('accepts purchased events in schema v4 without a migration', () => {
+    const legacy = legacyData()
+    const current = { ...legacy, schemaVersion: 4 as const, items: [{ ...legacy.items[0], currency: '人民币' }], events: [{ ...legacy.events[0], type: 'purchased' as const, description: '购买', metadata: { cost: 10000.5, notes: '首次购买' } }] }
+    expect(isAppData(current)).toBe(true)
+  })
 })

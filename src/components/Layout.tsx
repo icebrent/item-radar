@@ -1,4 +1,4 @@
-import { Boxes, History, Plus, Radar, Settings, Undo2 } from 'lucide-react'
+import { Boxes, History, Plus, Radar, Settings, Undo2, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useAppData } from '../hooks/useAppData'
 
@@ -12,7 +12,7 @@ export function Layout({ page, onNavigate, children }: { page: MainPage; onNavig
     { id: 'history' as const, label: '记录', icon: History },
     { id: 'settings' as const, label: '设置', icon: Settings },
   ]
-  return <div className="app-shell"><main className="app-main">{children}</main><nav className="bottom-nav" aria-label="主导航">{nav.map(item => <button type="button" key={item.id} className={`${page === item.id ? 'active' : ''} ${item.special ? 'bottom-nav__add' : ''}`} onClick={() => onNavigate(item.id)} aria-current={page === item.id ? 'page' : undefined}><span className="bottom-nav__icon"><item.icon size={item.special ? 26 : 22} /></span><span>{item.label}</span></button>)}</nav>{toast && <div className={`toast toast--${toast.kind}`} role={toast.kind === 'error' ? 'alert' : 'status'} aria-live={toast.kind === 'error' ? 'assertive' : 'polite'}><span>{toast.message}</span>{toast.undo && <button onClick={() => { toast.undo?.(); dismissToast() }}><Undo2 size={15} />撤销</button>}<button className="toast__close" onClick={dismissToast} aria-label="关闭提示">×</button></div>}</div>
+  return <div className="app-shell"><main className="app-main">{children}</main><nav className="bottom-nav" aria-label="主导航">{nav.map(item => <button type="button" key={item.id} className={`${page === item.id ? 'active' : ''} ${item.special ? 'bottom-nav__add' : ''}`} onClick={() => onNavigate(item.id)} aria-current={page === item.id ? 'page' : undefined}><span className="bottom-nav__icon"><item.icon size={item.special ? 26 : 22} /></span><span>{item.label}</span></button>)}</nav>{toast && <div className={`toast toast--${toast.kind}`} role={toast.kind === 'error' ? 'alert' : 'status'} aria-live={toast.kind === 'error' ? 'assertive' : 'polite'}><span>{toast.message}</span>{toast.undo && <button onClick={() => { toast.undo?.(); dismissToast() }}><Undo2 size={15} />撤销</button>}<button className="toast__close" onClick={dismissToast} aria-label="关闭提示"><X size={17} /></button></div>}</div>
 }
 
 export function PageHeader({ eyebrow, title, description, action }: { eyebrow?: string; title: string; description?: string; action?: ReactNode }) {

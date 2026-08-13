@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { LEGACY_CATEGORY, type AppData, type CreateItemInput, type Item, type ItemEvent, type LifecycleRecordInput, type LifecycleRules } from '../models/types'
 import { freshData, isAppData, loadData, normalizeData, saveData } from '../services/storage'
 import { nowIso, uid } from '../utils/date'
-import { eventDescription, eventMetadata, eventTypeFor, rebuildItemState } from '../utils/events'
+import { createItemEvent, eventDescription, eventMetadata, rebuildItemState, syncPurchasedEvent } from '../utils/events'
 
 type ToastKind = 'success' | 'error' | 'info'
 interface Toast { id: string; message: string; kind: ToastKind; undo?: () => void }
@@ -34,22 +34,25 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   const showToast = useCallback((message: string, kind: ToastKind = 'success', undo?: () => void) => setToast({ id: uid(), message, kind, undo }), [])
   const makeEvent = (item: Item, input: LifecycleRecordInput): ItemEvent => {
-    const stamp = nowIso(); const type = eventTypeFor(item, input)
-    return { id: uid(), itemId: item.id, type, date: input.date, createdAt: stamp, updatedAt: stamp, description: eventDescription(type, input, item), metadata: eventMetadata(input, type) }
+    const stamp = nowIso()
+    return createItemEvent(item, input, uid(), stamp)
   }
 
   const createItem = (input: CreateItemInput) => {
     const currency = input.currency.trim()
+    if (!input.initialRecord) throw new Error('Initial lifecycle record is required')
     if (currency.length > 24 || ((input.purchasePrice !== undefined || input.initialRecord?.cost !== undefined) && !currency)) throw new Error('Invalid item currency')
+    if (input.template.lifecycleType === 'durable' && !input.purchaseDate) throw new Error('Purchase date is required')
     const stamp = nowIso()
     let item: Item = {
       id: uid(), name: input.name, currency, category: LEGACY_CATEGORY, templateId: input.template.id, lifecycleType: input.template.lifecycleType,
       rules: input.rules, unit: input.unit, purchaseDate: input.purchaseDate, purchasePrice: input.purchasePrice, notes: input.notes,
       lifecycleState: { model: input.model, warrantyEndsAt: input.warrantyEndsAt }, createdAt: stamp, updatedAt: stamp,
     }
-    const event = input.initialRecord ? makeEvent(item, input.initialRecord) : undefined
-    if (event) item = rebuildItemState(item, [event])
-    setData(previous => ({ ...previous, items: [...previous.items, item], events: event ? [event, ...previous.events] : previous.events }))
+    const initialRecord = item.lifecycleType === 'durable' ? { date: item.purchaseDate!, cost: item.purchasePrice, notes: item.notes } : input.initialRecord
+    const event = makeEvent(item, initialRecord)
+    item = rebuildItemState(item, [event])
+    setData(previous => ({ ...previous, items: [...previous.items, item], events: [event, ...previous.events] }))
     showToast('物品已创建')
     return item.id
   }
@@ -57,6 +60,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const addActivity = (itemId: string, input: LifecycleRecordInput, options?: ActivityWriteOptions) => {
     const item = data.items.find(candidate => candidate.id === itemId)
     if (!item) return false
+    if (item.lifecycleType === 'durable' && input.action === undefined) { showToast('请选择使用或维护操作', 'error'); return false }
     const currency = (options?.itemCurrency ?? item.currency).trim()
     if (currency.length > 24 || (input.cost !== undefined && !currency)) { showToast('填写费用时，请同时填写货币', 'error'); return false }
     if (item.lifecycleType === 'renewal' && !input.expiryDate) { showToast('请填写新的到期日期', 'error'); return false }
@@ -68,9 +72,13 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   }
 
   const updateItem = (item: Item) => {
+    const purchased = data.events.find(event => event.itemId === item.id && event.type === 'purchased')
+    if (purchased && !item.purchaseDate) { showToast('购买日期不能为空', 'error'); return }
     const hasAmount = item.purchasePrice !== undefined || data.events.some(event => event.itemId === item.id && typeof event.metadata?.cost === 'number')
     if (item.currency.trim().length > 24 || (hasAmount && !item.currency.trim())) { showToast('请检查货币名称', 'error'); return }
-    setData(previous => ({ ...previous, items: previous.items.map(candidate => candidate.id === item.id ? { ...item, currency: item.currency.trim(), updatedAt: nowIso() } : candidate) }))
+    const stamp = nowIso()
+    const normalized = { ...item, currency: item.currency.trim(), updatedAt: stamp }
+    setData(previous => ({ ...previous, items: previous.items.map(candidate => candidate.id === item.id ? normalized : candidate), events: previous.events.map(event => syncPurchasedEvent(event, normalized, stamp)) }))
     showToast('物品属性已保存')
   }
   const updateRules = (itemId: string, rules: LifecycleRules) => {
@@ -83,7 +91,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   const updateEvent = (eventId: string, input: LifecycleRecordInput, options?: ActivityWriteOptions) => {
     const existing = data.events.find(event => event.id === eventId); const item = data.items.find(candidate => candidate.id === existing?.itemId)
-    if (!existing || !item) return false
+    if (!existing || !item || existing.type === 'purchased') return false
     const currency = (options?.itemCurrency ?? item.currency).trim()
     if (currency.length > 24 || (input.cost !== undefined && !currency)) { showToast('填写费用时，请同时填写货币', 'error'); return false }
     if (existing.type === 'renewed' && !input.expiryDate) { showToast('请填写新的到期日期', 'error'); return false }
@@ -99,7 +107,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   const deleteEvent = (eventId: string) => {
     const target = data.events.find(event => event.id === eventId)
-    if (!target) return
+    if (!target || target.type === 'purchased') return
     setData(previous => {
       const events = previous.events.filter(event => event.id !== eventId)
       return { ...previous, events, items: previous.items.map(item => item.id === target.itemId ? { ...rebuildItemState(item, events), updatedAt: nowIso() } : item) }

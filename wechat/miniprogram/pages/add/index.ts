@@ -1,12 +1,14 @@
 import { defaultRules, lifecycleOptions, lifecycleTypes, ruleSummary } from '../../models/lifecycle'
-import type { Item, LifecycleRules, LifecycleType } from '../../models/types'
+import type { Item, LifecycleRules } from '../../models/types'
 import { itemRepository } from '../../services/itemRepository'
-import { DEFAULT_NEW_ITEM_CURRENCY } from '../../services/storage'
-import { today } from '../../utils/date'
+import { createBlankAddItemForm, createNewItemDraft, initialRecordForNewItem } from '../../utils/addItemDraft'
 import { optionalNumber, recordInput, validateRecord, validateRules } from '../../utils/forms'
 import { existingItemStep, initialAddStep, newItemStep, previousAddStep, type AddStep } from '../../utils/addFlow'
 
-const blankForm = () => ({ date: today(), cost: '', notes: '', quantity: '', serviceProvider: '', expiryDate: '', autoRenew: false, warrantyEndsAt: '', model: '', purchasePrice: '', action: 'usage' as 'usage' | 'maintenance' })
+const newItemData = () => {
+  const draft = createNewItemDraft()
+  return { ...draft, typeIndex: 0, rulesSummary: ruleSummary(draft.rules), typeInfo: lifecycleTypes[draft.type] }
+}
 
 Page({
   data: {
@@ -20,19 +22,8 @@ Page({
     lifeUnitOptions: ['月', '年'],
     usageModeOptions: ['持续使用', '按次使用'],
     valueModeOptions: ['按持有天数', '按使用次数'],
-    name: '',
-    currency: DEFAULT_NEW_ITEM_CURRENCY,
-    recordCurrency: '',
-    type: 'consumable' as LifecycleType,
+    ...newItemData(),
     typeOptions: lifecycleOptions,
-    typeIndex: 0,
-    rules: defaultRules('consumable') as LifecycleRules,
-    rulesSummary: ruleSummary(defaultRules('consumable')),
-    rulesOpen: false,
-    unit: '份',
-    form: blankForm(),
-    typeInfo: lifecycleTypes.consumable,
-    error: '',
     helpOpen: false,
     helpTitle: '',
     helpDescription: '',
@@ -42,7 +33,7 @@ Page({
     this.setData({ items, selectedItem: null, step: initialAddStep(), selectedId: '', error: '' })
   },
   beginNew() {
-    this.setData({ step: newItemStep(), selectedId: '', currency: DEFAULT_NEW_ITEM_CURRENCY, recordCurrency: '', form: blankForm(), error: '' })
+    this.setData({ step: newItemStep(), selectedId: '', selectedItem: null, ...newItemData() })
   },
   beginExisting(event: MiniProgramTapEvent) {
     const selectedId = event.currentTarget.dataset.id
@@ -51,7 +42,7 @@ Page({
     const actionValues: Array<'usage' | 'maintenance'> = item.rules.kind !== 'durable' ? ['usage'] : [item.rules.trackUsage ? 'usage' : undefined, item.rules.trackMaintenance ? 'maintenance' : undefined].filter((value): value is 'usage' | 'maintenance' => !!value)
     const safeActions = actionValues.length ? actionValues : ['usage']
     const action = safeActions[0]
-    this.setData({ step: existingItemStep(), selectedId, selectedItem: item, recordCurrency: item.currency, actionValues: safeActions, actionOptions: safeActions.map(value => value === 'usage' ? '使用一次' : '已维护'), form: { ...blankForm(), autoRenew: item.lifecycleState?.autoRenew ?? false, action }, typeInfo: lifecycleTypes[item.lifecycleType], error: '' })
+    this.setData({ step: existingItemStep(), selectedId, selectedItem: item, recordCurrency: item.currency, actionValues: safeActions, actionOptions: safeActions.map(value => value === 'usage' ? '使用一次' : '已维护'), form: { ...createBlankAddItemForm(), autoRenew: item.lifecycleState?.autoRenew ?? false, action }, typeInfo: lifecycleTypes[item.lifecycleType], error: '' })
   },
   backToChoose() { this.setData({ step: previousAddStep(), selectedId: '', selectedItem: null, recordCurrency: '', error: '' }) },
   showCurrencyHelp() { this.setData({ helpOpen: true, helpTitle: '货币如何使用', helpDescription: '没有记录金额时可以留空。填写金额后，这个物品的费用、统计和趋势都会使用这里的货币名称，不会联网换算。' }) },
@@ -61,7 +52,7 @@ Page({
     const index = Number(event.detail.value)
     const type = this.data.typeOptions[index].value
     const rules = defaultRules(type)
-    this.setData({ typeIndex: index, type, rules, rulesSummary: ruleSummary(rules), typeInfo: lifecycleTypes[type], form: blankForm(), rulesOpen: false, error: '' })
+    this.setData({ typeIndex: index, type, rules, rulesSummary: ruleSummary(rules), typeInfo: lifecycleTypes[type], form: createBlankAddItemForm(), rulesOpen: false, error: '' })
   },
   input(event: MiniProgramInputEvent & MiniProgramTapEvent) { this.setData({ [event.currentTarget.dataset.field]: event.detail.value, error: '' }) },
   formInput(event: MiniProgramInputEvent & MiniProgramTapEvent) { this.setData({ [`form.${event.currentTarget.dataset.field}`]: event.detail.value, error: '' }) },
@@ -99,9 +90,10 @@ Page({
     } else {
       const template = itemRepository.load().templates.find(candidate => candidate.lifecycleType === activeType)
       if (!template) return this.setData({ error: '暂时无法创建这个物品，请稍后再试' })
-      const input = recordInput(this.data.form)
-      id = itemRepository.createItem({ name, currency, template, rules: this.data.rules, unit: activeType === 'consumable' ? this.data.unit.trim() : undefined, purchaseDate: activeType === 'durable' ? this.data.form.date : undefined, purchasePrice: activeType === 'durable' ? optionalNumber(this.data.form.purchasePrice) : undefined, notes: activeType === 'durable' ? this.data.form.notes.trim() || undefined : undefined, model: activeType === 'durable' ? this.data.form.model.trim() || undefined : undefined, warrantyEndsAt: activeType === 'durable' ? this.data.form.warrantyEndsAt || undefined : undefined, initialRecord: activeType === 'durable' ? undefined : input })
+      const initialRecord = initialRecordForNewItem(activeType, this.data.form)
+      id = itemRepository.createItem({ name, currency, template, rules: this.data.rules, unit: activeType === 'consumable' ? this.data.unit.trim() : undefined, purchaseDate: activeType === 'durable' ? this.data.form.date : undefined, purchasePrice: activeType === 'durable' ? optionalNumber(this.data.form.purchasePrice) : undefined, notes: activeType === 'durable' ? this.data.form.notes.trim() || undefined : undefined, model: activeType === 'durable' ? this.data.form.model.trim() || undefined : undefined, warrantyEndsAt: activeType === 'durable' ? this.data.form.warrantyEndsAt || undefined : undefined, initialRecord })
     }
+    if (!item) this.setData({ step: initialAddStep(), selectedId: '', selectedItem: null, ...newItemData() })
     wx.showToast({ title: item ? '记录已保存' : '物品已创建', icon: 'success' })
     wx.switchTab({ url: '/pages/items/index', success: () => setTimeout(() => wx.navigateTo({ url: `/pages/item-detail/index?id=${encodeURIComponent(id)}&source=items` }), 50) })
   },

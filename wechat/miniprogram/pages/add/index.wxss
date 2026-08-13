@@ -22,12 +22,21 @@
 }
 
 .choice-card::after { border: 0; }
-.choice-card--new { color: #187348; font-weight: 700; }
+.choice-card--new {
+  justify-content: center;
+  color: #187348;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
 .choice-card__name, .choice-card__type { display: block; }
 .choice-card__name { font-size: 29rpx; font-weight: 650; }
 .choice-card__type { color: #718078; font-size: 23rpx; }
 
 .back-button {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
   width: auto;
   min-height: 64rpx;
   margin: 0 0 20rpx;
@@ -38,6 +47,7 @@
 }
 
 .back-button::after { border: 0; }
+.back-button image { display: block; width: 34rpx; height: 34rpx; }
 .help-button {
   display: inline-flex;
   flex: none;
@@ -57,6 +67,7 @@
 .type-examples { margin-top: 6rpx; color: #6e7c73; font-size: 23rpx; }
 .control--disabled { background: #f2f4f3; color: #8a958e; }
 .rules__toggle { display: flex; align-items: flex-start; justify-content: space-between; }
+.rules__toggle-label { flex: none; margin-left: 18rpx; color: #26734e; font-size: 23rpx; }
 .rules__title, .rules__summary { display: block; }
 .rules__title { font-size: 28rpx; font-weight: 700; }
 .rules__summary { margin-top: 7rpx; color: #627067; font-size: 23rpx; }

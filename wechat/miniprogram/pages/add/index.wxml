@@ -5,7 +5,7 @@
       <view class="page-description">你想记录什么？</view>
     </view>
     <view class="choice-list">
-      <button class="choice-card choice-card--new" bindtap="beginNew">＋ 添加新物品</button>
+      <button class="choice-card choice-card--new" bindtap="beginNew">添加新物品</button>
       <view wx:if="{{items.length}}" class="section-title">已有物品</view>
       <button wx:for="{{items}}" wx:key="id" class="choice-card" data-id="{{item.id}}" bindtap="beginExisting">
         <text class="choice-card__name">{{item.name}}</text>
@@ -15,7 +15,7 @@
   </block>
 
   <block wx:else>
-    <button class="back-button" bindtap="backToChoose">← 返回</button>
+    <button class="back-button" bindtap="backToChoose"><image src="/assets/actions/arrow-left.png" mode="aspectFit" />返回</button>
     <view class="page-header">
       <view class="page-title">{{step === 'new' ? '添加新物品' : '添加记录'}}</view>
       <view wx:if="{{step === 'existing'}}" class="page-description">为“{{selectedItem.name}}”添加记录</view>
@@ -64,7 +64,7 @@
       <label class="field"><view class="field__head">备注</view><textarea class="control control--textarea" maxlength="500" value="{{form.notes}}" data-field="notes" bindinput="formInput" placeholder="可选" /></label>
 
       <view wx:if="{{step === 'new'}}" class="rules soft-panel">
-        <view class="rules__toggle" bindtap="toggleRules"><view><text class="rules__title">提醒设置</text><text class="rules__summary">{{rulesSummary}}</text></view><text>{{rulesOpen ? '⌃' : '⌄'}}</text></view>
+        <view class="rules__toggle" bindtap="toggleRules"><view><text class="rules__title">提醒设置</text><text class="rules__summary">{{rulesSummary}}</text></view><text class="rules__toggle-label">{{rulesOpen ? '收起' : '展开'}}</text></view>
         <view wx:if="{{rulesOpen}}" class="rules__fields">
           <label class="field"><view class="field__head">{{rules.kind === 'durable' ? '预计使用时间' : rules.kind === 'renewal' ? '提前提醒天数' : '建议间隔'}}</view><input class="control" type="number" value="{{rules.kind === 'durable' ? rules.expectedLifeValue : rules.kind === 'renewal' ? rules.remindBeforeDays : rules.cycleValue}}" data-field="{{rules.kind === 'durable' ? 'expectedLifeValue' : rules.kind === 'renewal' ? 'remindBeforeDays' : 'cycleValue'}}" bindinput="ruleNumber" /></label>
           <label wx:if="{{rules.kind === 'consumable' || rules.kind === 'recurringActivity'}}" class="field"><view class="field__head">间隔单位</view><picker range="{{unitOptions}}" value="{{rules.cycleUnit === 'day' ? 0 : rules.cycleUnit === 'week' ? 1 : rules.cycleUnit === 'month' ? 2 : 3}}" data-field="cycleUnit" bindchange="ruleUnit"><view class="control picker">{{rules.cycleUnit === 'day' ? '天' : rules.cycleUnit === 'week' ? '周' : rules.cycleUnit === 'month' ? '月' : '年'}}</view></picker></label>

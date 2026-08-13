@@ -45,7 +45,7 @@ export interface Item {
   updatedAt: string
 }
 
-export type EventType = 'maintenance' | 'restock' | 'completed' | 'renewed' | 'usage'
+export type EventType = 'maintenance' | 'purchased' | 'restock' | 'completed' | 'renewed' | 'usage'
 export interface ItemEvent {
   id: string
   itemId: string
@@ -92,5 +92,5 @@ export interface CreateItemInput {
   notes?: string
   model?: string
   warrantyEndsAt?: string
-  initialRecord?: LifecycleRecordInput
+  initialRecord: LifecycleRecordInput
 }

@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultRules as webDefaultRules, lifecycleIconName as webIconName, lifecycleOrder as webOrder, lifecycleTypes as webTypes, ruleSummary as webRuleSummary } from '../models/lifecycle'
 import type { Item as WebItem, ItemEvent as WebEvent, LifecycleType } from '../models/types'
-import { eventMetadata as webEventMetadata } from './events'
+import { createItemEvent as webCreateItemEvent, eventMetadata as webEventMetadata } from './events'
+import { filterEventsByLifecycle as webFilterEvents } from './events'
 import { averageCost as webAverageCost, cycleRecommendation as webRecommendation, getItemStatuses as webStatuses, heldDays as webHeldDays, lifecycleAnalysis as webAnalysis } from './status'
 import { defaultRules as wechatDefaultRules, lifecycleIconName as wechatIconName, lifecycleOrder as wechatOrder, lifecycleTypes as wechatTypes, ruleSummary as wechatRuleSummary } from '../../wechat/miniprogram/models/lifecycle'
 import { buildLifecycleTrend as webTrend } from './trendData'
@@ -9,7 +10,10 @@ import { buildLifecycleTrend as wechatTrend } from '../../wechat/miniprogram/uti
 import { decodeBackupCode as webDecodeBackupCode, encodeBackupCode as webEncodeBackupCode } from './backupCode'
 import { decodeBackupCode as wechatDecodeBackupCode, encodeBackupCode as wechatEncodeBackupCode } from '../../wechat/miniprogram/utils/backupCode'
 import type { Item as WechatItem, ItemEvent as WechatEvent } from '../../wechat/miniprogram/models/types'
-import { eventMetadata as wechatEventMetadata } from '../../wechat/miniprogram/utils/events'
+import { createItemEvent as wechatCreateItemEvent, eventMetadata as wechatEventMetadata } from '../../wechat/miniprogram/utils/events'
+import { filterEventsByLifecycle as wechatFilterEvents } from '../../wechat/miniprogram/utils/events'
+import { formatRoundedMoney as webRoundedMoney, formatRoundedNumber as webRoundedNumber } from './date'
+import { formatRoundedMoney as wechatRoundedMoney, formatRoundedNumber as wechatRoundedNumber } from '../../wechat/miniprogram/utils/date'
 import { averageCost as wechatAverageCost, cycleRecommendation as wechatRecommendation, getItemStatuses as wechatStatuses, heldDays as wechatHeldDays, lifecycleAnalysis as wechatAnalysis } from '../../wechat/miniprogram/utils/status'
 
 const stamp = '2026-01-01T00:00:00.000Z'
@@ -37,7 +41,7 @@ const item = (type: LifecycleType): WebItem => ({
 const event = (type: LifecycleType, id: string, date: string, metadata: Record<string, unknown> = {}): WebEvent => ({
   id,
   itemId: `item-${type}`,
-  type: type === 'consumable' ? 'restock' : type === 'recurringActivity' ? 'completed' : type === 'renewal' ? 'renewed' : id.includes('maintenance') ? 'maintenance' : 'usage',
+  type: type === 'consumable' ? 'restock' : type === 'recurringActivity' ? 'completed' : type === 'renewal' ? 'renewed' : id.includes('purchase') ? 'purchased' : id.includes('maintenance') ? 'maintenance' : 'usage',
   date,
   description: id,
   metadata,
@@ -59,6 +63,7 @@ const fixtures: Record<LifecycleType, WebEvent[]> = {
     event('recurringActivity', 'r4', '2026-04-05', { cost: 110, serviceProvider: 'D' }),
   ],
   durable: [
+    event('durable', 'purchase-1', '2026-01-01', { cost: 2400, notes: '首次购买' }),
     event('durable', 'usage-1', '2026-06-01'),
     event('durable', 'maintenance-1', '2026-07-01', { notes: '保养' }),
     event('durable', 'usage-2', '2026-08-01'),
@@ -88,6 +93,45 @@ describe('Web and WeChat lifecycle parity contract', () => {
     const webItem = item(type)
     const webEvents = fixtures[type]
     expect(wechatTrend(webItem as unknown as WechatItem, webEvents as unknown as WechatEvent[], '2026-08-12')).toEqual(webTrend(webItem, webEvents, '2026-08-12'))
+  })
+
+  it.each(types)('filters %s history by the owning item lifecycle', type => {
+    const items = types.map(item)
+    const events = Object.values(fixtures).flat()
+    const expectedIds = fixtures[type].map(event => event.id)
+    expect(webFilterEvents(events, items, type).map(event => event.id)).toEqual(expectedIds)
+    expect(wechatFilterEvents(events as unknown as WechatEvent[], items as unknown as WechatItem[], type).map(event => event.id)).toEqual(expectedIds)
+  })
+
+  it('keeps durable usage and maintenance together in one history category', () => {
+    const eventTypes = webFilterEvents(fixtures.durable, [item('durable')], 'durable').map(event => event.type)
+    expect(eventTypes).toEqual(['purchased', 'usage', 'maintenance', 'usage'])
+  })
+
+  it('returns a sortable history copy without mutating AppData event order', () => {
+    const events = [...fixtures.consumable].reverse()
+    const originalIds = events.map(event => event.id)
+    webFilterEvents(events, [item('consumable')], 'all').sort((a, b) => a.id.localeCompare(b.id))
+    expect(events.map(event => event.id)).toEqual(originalIds)
+  })
+
+  it('rounds display-only average values without changing source precision', () => {
+    const preciseEvents = [
+      event('consumable', 'precise-1', '2026-01-01'),
+      event('consumable', 'precise-2', '2026-01-02'),
+      event('consumable', 'precise-3', '2026-01-04'),
+    ]
+    const preciseItem = item('consumable')
+    expect(webAnalysis(preciseItem, preciseEvents).averageInterval).toBe(1.5)
+    expect(wechatAnalysis(preciseItem as unknown as WechatItem, preciseEvents as unknown as WechatEvent[]).averageInterval).toBe(1.5)
+    expect(webTrend(preciseItem, preciseEvents)).toMatchObject({ state: 'ready', average: 1.5 })
+    expect(wechatTrend(preciseItem as unknown as WechatItem, preciseEvents as unknown as WechatEvent[])).toMatchObject({ state: 'ready', average: 1.5 })
+    expect(webRoundedNumber(webAnalysis(preciseItem, preciseEvents).averageInterval!)).toBe('2')
+    expect(wechatRoundedNumber(wechatAnalysis(preciseItem as unknown as WechatItem, preciseEvents as unknown as WechatEvent[]).averageInterval!)).toBe('2')
+    expect(webRoundedNumber(2.5)).toBe('3')
+    expect(wechatRoundedNumber(2.5)).toBe('3')
+    expect(webRoundedMoney(19.51, 'USD')).toBe('20 USD')
+    expect(wechatRoundedMoney(19.51, 'USD')).toBe('20 USD')
   })
 
   it('round-trips the same backup code across Web and WeChat codecs', () => {
@@ -148,5 +192,30 @@ describe('Web and WeChat lifecycle parity contract', () => {
     expect(wechatEventMetadata(input, 'restock')).toEqual({ quantity: 2 })
     expect(webEventMetadata(input, 'renewed')).toEqual({ expiryDate: '2027-08-12', autoRenew: false })
     expect(wechatEventMetadata(input, 'renewed')).toEqual({ expiryDate: '2027-08-12', autoRenew: false })
+  })
+
+  it.each(types)('creates the same first %s lifecycle event across clients', type => {
+    const webItem = item(type)
+    const input = type === 'consumable'
+      ? { date: '2026-08-12', quantity: 2, cost: 20, notes: '首次补货', action: 'usage' as const }
+      : type === 'recurringActivity'
+        ? { date: '2026-08-12', serviceProvider: 'A', cost: 20, notes: '首次完成', action: 'usage' as const }
+        : type === 'renewal'
+          ? { date: '2026-08-12', expiryDate: '2027-08-12', cost: 20, notes: '首次续期', autoRenew: false, action: 'usage' as const }
+          : { date: '2026-01-15', cost: 2400, notes: '首次购买' }
+    const webEvent = webCreateItemEvent(webItem, input, 'event-1', stamp)
+    const wechatEvent = wechatCreateItemEvent(webItem as unknown as WechatItem, input, 'event-1', stamp)
+    expect(wechatEvent).toEqual(webEvent)
+    expect(webEvent.type).toBe(type === 'consumable' ? 'restock' : type === 'recurringActivity' ? 'completed' : type === 'renewal' ? 'renewed' : 'purchased')
+  })
+
+  it('does not count a durable purchase as usage, maintenance or value-trend input', () => {
+    const durable = item('durable')
+    const analysis = webAnalysis(durable, fixtures.durable)
+    expect(analysis.events.map(event => event.type)).toEqual(['usage', 'maintenance', 'usage'])
+    expect(analysis.usageCount).toBe(2)
+    expect(analysis.lastMaintenance).toBe('2026-07-01')
+    expect(analysis.averageCost).toBeUndefined()
+    expect(webTrend(durable, fixtures.durable, '2026-08-12')).toEqual(wechatTrend(durable as unknown as WechatItem, fixtures.durable as unknown as WechatEvent[], '2026-08-12'))
   })
 })

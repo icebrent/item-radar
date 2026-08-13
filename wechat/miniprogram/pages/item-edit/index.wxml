@@ -5,7 +5,7 @@
     <label class="field"><view class="field__head">货币<text wx:if="{{hasEventAmount || purchasePrice !== ''}}" class="required">必填</text><text class="hint">填写金额时必填</text></view><input class="control" maxlength="24" value="{{currency}}" data-field="currency" bindinput="input" placeholder="例如：日元、人民币、USD" /></label>
     <label wx:if="{{item.lifecycleType === 'consumable'}}" class="field"><view class="field__head">数量单位</view><input class="control" value="{{unit}}" data-field="unit" bindinput="input" placeholder="袋、盒、卷、包" /></label>
     <block wx:if="{{item.lifecycleType === 'durable'}}">
-      <label class="field"><view class="field__head">购买日期</view><picker mode="date" value="{{purchaseDate}}" data-field="purchaseDate" bindchange="chooseDate"><view class="control picker">{{purchaseDate || '请选择'}}</view></picker></label>
+      <label class="field"><view class="field__head">购买日期<text wx:if="{{hasPurchaseEvent}}" class="required">必填</text></view><picker mode="date" value="{{purchaseDate}}" data-field="purchaseDate" bindchange="chooseDate"><view class="control picker">{{purchaseDate || '请选择'}}</view></picker></label>
       <label class="field"><view class="field__head">购买价格<text wx:if="{{currency}}">（{{currency}}）</text></view><input class="control" type="digit" value="{{purchasePrice}}" data-field="purchasePrice" bindinput="input" /></label>
       <label class="field"><view class="field__head">型号</view><input class="control" value="{{model}}" data-field="model" bindinput="input" /></label>
       <label class="field"><view class="field__head">保修截止</view><picker mode="date" value="{{warrantyEndsAt}}" data-field="warrantyEndsAt" bindchange="chooseDate"><view class="control picker">{{warrantyEndsAt || '请选择'}}</view></picker></label>

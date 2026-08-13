@@ -1,1 +1,1 @@
-{ "navigationBarTitleText": "物品详情", "usingComponents": { "confirm-dialog": "/components/confirm-dialog/index", "empty-state": "/components/empty-state/index", "lifecycle-icon": "/components/lifecycle-icon/index", "trend-chart": "/components/trend-chart/index" } }
+{ "navigationStyle": "custom", "usingComponents": { "confirm-dialog": "/components/confirm-dialog/index", "empty-state": "/components/empty-state/index", "lifecycle-icon": "/components/lifecycle-icon/index", "trend-chart": "/components/trend-chart/index" } }

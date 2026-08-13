@@ -1,66 +1,81 @@
-# Web / 微信客户端产品契约
+# Web / 微信领域 parity 契约
 
-## 核心原则
+## 范围与原则
 
-Web 和微信是同一个产品的两个原生客户端。两端必须保持数据语义、`lifecycleType` 行为、创建字段、编辑字段、详情字段、统计含义和状态计算一致。
+Web 和微信是同一产品的两个独立客户端。两端必须保持 schema、领域规则、写入语义、状态、统计、趋势数据和备份协议一致；React / 原生小程序等平台实现不属于本契约。
 
-Web 是当前 UI canonical reference。两端产品 UI、信息架构和行为语义统一，平台底层实现可以不同；详细规则见 [`ui-parity-contract.md`](./ui-parity-contract.md)。趋势区域必须由等价 `buildLifecycleTrend` 数据驱动：Web 使用 Recharts，微信使用原生 Canvas 2D，不再以文字摘要替代图表。修改任一产品字段、领域规则或趋势计算时，必须同时检查 Web、微信和 `src/utils/clientParity.test.ts`。
+修改任一领域字段或规则时，必须同时检查两端实现与 `src/utils/clientParity.test.ts`。`category` 仅为 schema v4 的 legacy compatibility field：不展示、不编辑、不参与图标、筛选、状态、统计或趋势；新建 Item 只写入统一兼容占位值，已有值不得被重写。
 
-## category
+## Schema 与类型
 
-`category` 是 schema v4 legacy compatibility field，不属于当前产品逻辑。保留该字段只为读取、校验和原样保存已有 v4 数据。
+- 当前持久化结构为 `AppData { schemaVersion: 4, items, events, templates }`。
+- `lifecycleType` 固定为 `consumable | recurringActivity | durable | renewal`，是当前产品类型语义的唯一来源。
+- Item 的金额统一使用其自由文本 `currency`；Event 只保存数值 `metadata.cost`，不重复保存货币。金额为 `0` 时仍视为已填写金额。
+- 修改 Item 货币只改变后续显示标签，不换算任何已有数值。
+- v3 数据首次读取时无损迁移为 v4；旧 v4 的兼容字段原样保存。
 
-当前产品逻辑禁止使用 `category`：
+## EventType 与创建语义
 
-- 不展示、不编辑；
-- 不决定图标或类型视觉；
-- 不决定行为、筛选、计算或提醒；
-- 不迁移、重写或清洗已有值。
+| lifecycleType | 首次创建事件 | 后续记录事件 |
+| --- | --- | --- |
+| `consumable` | `restock` | `restock` |
+| `recurringActivity` | `completed` | `completed` |
+| `durable` | `purchased` | `usage` / `maintenance` |
+| `renewal` | `renewed` | `renewed` |
 
-新建 v4 Item 仅由持久化写入边界填入统一兼容占位值 `其他`。未来 schema 自然升级时再删除字段。
+每次新建 Item 都必须同时写入第一条正式生命周期事件，不能生成无首条记录的新 Item。新建会话使用 fresh state；成功创建后的下一次新建不得继承名称、金额、日期以外的旧日期、备注、类型、规则或类型专属字段。切换 `lifecycleType` 时重置规则和类型专属表单字段。
 
-## lifecycleType 字段契约
+`purchased` 的日期、`metadata.cost` 和 `metadata.notes` 分别来自购买日期、购买价格和购买备注。它是只读的核心创建事实，不能单独编辑或删除；编辑 Item 的购买日期、购买价格或备注时，两端写入层同步更新该事件。`purchased` 不进入 usage、maintenance、周期统计或价值趋势事件样本。
 
-所有类型的新建和编辑都支持物品名称、货币、备注与提醒设置；所有金额继承 Item 的 `currency`。修改货币不会换算已有金额数字。
+## 四类字段与行为
 
-### 需要补货（consumable）
+### `consumable` / 需要补货
 
-- 新建 / 编辑：物品名称、货币、数量单位、备注、补货间隔与提前提醒；新建可同时记录日期、数量、费用和记录备注。
-- 添加记录：日期、补货数量、费用、备注。
-- 物品信息：物品类型、货币、数量单位、有内容的备注。
-- 记录统计：最近一次补货间隔、平均补货间隔、平均每次补货量、最近一次费用、平均每次费用。
-- 历史记录：日期、补货、数量、费用、备注。
+- 创建与编辑：名称、货币、数量单位、备注、补货间隔和提前提醒；创建时记录日期、数量、费用和记录备注。
+- 添加记录：日期、数量、费用、备注。
+- 统计：最近补货间隔、平均补货间隔、平均每次补货量、最近费用、平均费用。
 
-### 定期要做（recurringActivity）
+### `recurringActivity` / 定期要做
 
-- 新建 / 编辑：物品名称、货币、备注、建议间隔与提前提醒；新建可同时记录日期、地点或服务商、费用和记录备注。
+- 创建与编辑：名称、货币、备注、建议间隔和提前提醒；创建时记录日期、地点或服务商、费用和记录备注。
 - 添加记录：日期、地点或服务商、费用、备注。
-- 物品信息：物品类型、货币、有内容的备注。
-- 记录统计：最近一次间隔、平均间隔、最近一次费用、平均每次费用。
-- 历史记录：日期、完成事项、地点或服务商、费用、备注。
+- 统计：最近间隔、平均间隔、最近费用、平均费用。
 
-### 长期使用（durable）
+### `durable` / 长期使用
 
-- 新建 / 编辑：物品名称、货币、购买日期、购买价格、型号、保修截止日期、备注，以及预计使用时间、换新、维护、使用次数、未使用提醒和成本计算规则。
-- 添加记录：日期、使用一次或已维护、备注；只有规则已启用的事件类型可记录。
-- 物品信息：物品类型、货币，以及实际存在的购买日期、购买价格、型号、保修截止日期和备注。
-- 记录统计：已持有天数、使用次数、按 `valueMode` 显示的平均每天成本或平均每次使用成本、最近维护日期。
-- 历史记录：日期、使用一次或已维护、备注；未来若事件包含费用，使用 Item 的货币。
+- 创建与编辑：名称、货币、购买日期、购买价格、型号、保修截止日期、备注、预计使用时间、换新、维护、使用次数、未使用提醒和成本规则。
+- 创建时购买日期必填并生成 `purchased`；后续只允许记录已启用的 `usage` / `maintenance`。
+- 统计：持有天数、usage 次数、平均每天成本或平均每次使用成本、最近维护日期。
 
-### 到期要办（renewal）
+### `renewal` / 到期要办
 
-- 新建 / 编辑：物品名称、货币、备注、提前提醒、循环续期、续期间隔和自动续期；新建可同时记录办理日期、新到期日期、费用和记录备注。
+- 创建与编辑：名称、货币、备注、提前提醒、循环续期、续期间隔和自动续期；创建时记录办理日期、新到期日期、费用和记录备注。
 - 添加记录：日期、新到期日期、费用、自动续期状态、备注。
-- 物品信息：物品类型、货币、当前到期日期、是否自动续期、有内容的备注。
-- 记录统计：最近一次续期间隔、平均续期间隔、最近一次费用、平均续期费用、历次到期日期。
-- 历史记录：日期、续期、新到期日期、费用、记录中的自动续期状态、备注。
+- 统计：最近续期间隔、平均续期间隔、最近费用、平均续期费用和历次到期日期。
 
-## 页面与领域输出
+## 状态与提醒
 
-详情概念顺序为：物品名称 / 当前状态、物品信息、提醒设置、记录统计、趋势、历史记录。提醒使用 `ruleSummary()` 的普通用户表达；无统计数据时使用“记录还不够”“还没有数量记录”“还没有费用记录”等文案。
+- 两端使用等价的 `getItemStatuses` / `mainStatus`，输出相同 `severity`、`title`、`reason` 和 detail-only 语义。
+- 消耗品与定期活动按最后一条对应事件、规则周期和提前提醒计算；续期按当前到期日计算；耐用品按寿命、保修、维护和使用规则计算。
+- `ruleSummary()` 和状态文案是显示边界；可对天数做整数化表达，但不得反向修改原始事件或分析结果。
+- 编辑或删除普通事件后，使用剩余事件重建 Item lifecycle state；业务日期相同时再按创建时间和 ID 排序。
 
-`lifecycleType` 是类型名称、图标和视觉语义的唯一来源。四类图标统一使用 Lucide `ShoppingBag` / `Repeat2` / `Package` / `CalendarClock` 视觉源；微信使用由同源生成的轻量本地资产。状态必须等价输出 `severity`、`title`、`reason`；统计与趋势必须由纯领域工具输出，不在页面临时重算。跨客户端测试覆盖 lifecycle metadata、默认规则、规则摘要、状态、核心 lifecycle analysis 字段、周期建议、趋势数据和备份码协议。
+## 统计与趋势数据
 
-## 跨端备份码
+- `lifecycleAnalysis` 保留原始计算精度，包括 `averageInterval`、`averageQuantity` 和 `averageCost`；页面展示取整规则属于 UI 契约。
+- 最近值来自按业务日期排序后的最后一个有效样本。`usageCount` 只统计 `usage`，最近维护只读取 `maintenance`。
+- 两端 `buildLifecycleTrend` 必须等价输出 `state`、`kind`、`title`、`points`、`latest`、`average`、`referenceDays`；趋势点和平均值保留计算精度。
+- `consumable` / `recurringActivity` 使用事件间隔；durable 按规则使用每次使用成本或每日持有成本；renewal 使用有费用的续期事件。
+- 数据不足返回简短 `empty` message，不生成伪数据或冗长摘要。
 
-主要备份协议为 `IR1.<payload>.<checksum>`：AppData 先序列化为 JSON，再使用确定性的 LZW 字节压缩，随后使用无填充 Base64URL 安全文本编码；checksum 为压缩字节的 CRC-32。两端必须生成相同文本，并在校验格式、checksum、解压、JSON 和 AppData schema 全部通过后才能替换当前数据。旧 v3/v4 JSON 导入暂时保留兼容，但不再作为主要 UI 入口。
+## 编辑语义
+
+- 普通 Event 编辑保留其原 `EventType`，只更新该类型允许的 metadata；删除后重建状态。
+- `renewed` 必须有新到期日期；durable 后续记录必须明确选择已启用的 `usage` 或 `maintenance`。
+- 修改已有金额 Item 的货币前，两端都必须明确提示数值不会换算。
+
+## 跨端备份协议
+
+主要协议固定为 `IR1.<payload>.<checksum>`：AppData JSON 经确定性 LZW 字节压缩、无填充 Base64URL 编码，checksum 为压缩字节的 CRC-32。两端必须生成相同文本，并能互相解码。
+
+导入只有在格式、checksum、解压、JSON 和 AppData schema 全部通过后才能进入替换确认；失败不得修改当前数据。Web 的 v3/v4 JSON 文件导入仅为兼容入口，不改变主要备份协议。

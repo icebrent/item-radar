@@ -1,6 +1,6 @@
 import { lifecycleIconName, lifecycleIconPath, lifecycleTypes, ruleSummary } from '../models/lifecycle'
 import type { AppData, EventType, Item, ItemEvent, ItemStatus, LifecycleType } from '../models/types'
-import { formatDate, formatMoney } from './date'
+import { formatDate, formatMoney, formatRoundedMoney, formatRoundedNumber } from './date'
 import { eventLabel, sortEventsByBusinessDateDesc } from './events'
 import { actionableStatuses, averageCost, getItemStatuses, heldDays, lifecycleAnalysis, mainStatus, severityLabel } from './status'
 import { buildLifecycleTrend } from './trendData'
@@ -26,6 +26,8 @@ export interface EventRow {
   costLabel: string
   autoRenewLabel: string
   notesLabel: string
+  lifecycleLabel: string
+  lifecycleIcon: string
 }
 export const toEventRow = (event: ItemEvent, data: AppData): EventRow => {
   const item = data.items.find(candidate => candidate.id === event.itemId)
@@ -45,6 +47,8 @@ export const toEventRow = (event: ItemEvent, data: AppData): EventRow => {
     costLabel: typeof event.metadata?.cost === 'number' && item ? formatMoney(event.metadata.cost, item.currency) : '',
     autoRenewLabel: item?.lifecycleType === 'renewal' && typeof event.metadata?.autoRenew === 'boolean' ? (event.metadata.autoRenew ? '是' : '否') : '',
     notesLabel: typeof event.metadata?.notes === 'string' ? event.metadata.notes : '',
+    lifecycleLabel: item ? lifecycleTypes[item.lifecycleType].name : '',
+    lifecycleIcon: item ? lifecycleIconPath[item.lifecycleType] : '',
   }
 }
 export const recentEvents = (data: AppData, limit = 3) => [...data.events].sort(sortEventsByBusinessDateDesc).slice(0, limit).map(event => toEventRow(event, data))
@@ -55,6 +59,7 @@ export const lifecycleOptions = (['consumable', 'recurringActivity', 'durable', 
 
 interface DetailRow { label: string; value: string }
 const moneyOr = (value: number | undefined, currency: string, empty: string) => value === undefined ? empty : formatMoney(value, currency)
+const averageMoneyOr = (value: number | undefined, currency: string, empty: string) => value === undefined ? empty : formatRoundedMoney(value, currency)
 
 function informationRows(item: Item): DetailRow[] {
   const rows: DetailRow[] = [
@@ -83,18 +88,18 @@ function statisticsRows(item: Item, data: AppData): DetailRow[] {
     return [
       { label: '已持有天数', value: item.purchaseDate ? `${heldDays(item)} 天` : '还没有购买日期' },
       { label: '使用次数', value: `${analysis.usageCount} 次` },
-      { label: mode === 'usageCount' ? '平均每次使用成本' : '平均每天成本', value: moneyOr(averageCost(item, mode, data.events), item.currency, '记录还不够') },
+      { label: mode === 'usageCount' ? '平均每次使用成本' : '平均每天成本', value: averageMoneyOr(averageCost(item, mode, data.events), item.currency, '记录还不够') },
       { label: '最近维护日期', value: analysis.lastMaintenance ? formatDate(analysis.lastMaintenance) : '还没有维护记录' },
     ]
   }
   const rows: DetailRow[] = [
     { label: item.lifecycleType === 'consumable' ? '最近一次补货间隔' : item.lifecycleType === 'renewal' ? '最近一次续期间隔' : '最近一次间隔', value: analysis.latestInterval === undefined ? '记录还不够' : `${analysis.latestInterval} 天` },
-    { label: item.lifecycleType === 'consumable' ? '平均补货间隔' : item.lifecycleType === 'renewal' ? '平均续期间隔' : '平均间隔', value: analysis.averageInterval === undefined ? '记录还不够' : `${analysis.averageInterval} 天` },
+    { label: item.lifecycleType === 'consumable' ? '平均补货间隔' : item.lifecycleType === 'renewal' ? '平均续期间隔' : '平均间隔', value: analysis.averageInterval === undefined ? '记录还不够' : `${formatRoundedNumber(analysis.averageInterval)} 天` },
   ]
-  if (item.lifecycleType === 'consumable') rows.push({ label: '平均每次补货量', value: analysis.averageQuantity === undefined ? '还没有数量记录' : `${formatNumber(analysis.averageQuantity)}${item.unit ?? ''}（${analysis.quantitySamples}次）` })
+  if (item.lifecycleType === 'consumable') rows.push({ label: '平均每次补货量', value: analysis.averageQuantity === undefined ? '还没有数量记录' : `${formatRoundedNumber(analysis.averageQuantity)}${item.unit ?? ''}（${analysis.quantitySamples}次）` })
   rows.push(
     { label: '最近一次费用', value: moneyOr(analysis.latestCost, item.currency, '还没有费用记录') },
-    { label: item.lifecycleType === 'renewal' ? '平均续期费用' : '平均每次费用', value: moneyOr(analysis.averageCost, item.currency, '还没有费用记录') },
+    { label: item.lifecycleType === 'renewal' ? '平均续期费用' : '平均每次费用', value: averageMoneyOr(analysis.averageCost, item.currency, '还没有费用记录') },
   )
   if (item.lifecycleType === 'renewal') rows.push({ label: '历次到期日期', value: analysis.expiryDates.length ? analysis.expiryDates.map(formatDate).join('、') : '还没有到期记录' })
   return rows

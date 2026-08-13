@@ -69,4 +69,10 @@ describe('item data storage contract', () => {
     expect(formatMoney(12800, '日元')).toBe('12,800 日元')
     expect(formatMoney(19.99, 'USD')).toBe('19.99 USD')
   })
+
+  it('accepts purchased events in schema v4 without a migration', () => {
+    const current = migrateV3(legacyData())!
+    const purchased = { ...current.events[0], type: 'purchased' as const, description: '购买', metadata: { cost: 10000.5, notes: '首次购买' } }
+    expect(isAppData({ ...current, events: [purchased] })).toBe(true)
+  })
 })

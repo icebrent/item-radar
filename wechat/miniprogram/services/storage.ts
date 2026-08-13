@@ -14,7 +14,7 @@ export interface StorageAdapter {
 }
 
 const lifecycleTypes = ['consumable', 'recurringActivity', 'durable', 'renewal'] as const
-const eventTypes = ['maintenance', 'restock', 'completed', 'renewed', 'usage'] as const
+const eventTypes = ['maintenance', 'purchased', 'restock', 'completed', 'renewed', 'usage'] as const
 const categories = ['家电', '数码设备', '日用品', '耗材', '工具', '兴趣设备', '其他'] as const
 const isString = (value: unknown): value is string => typeof value === 'string'
 const isCurrency = (value: unknown) => isString(value) && value.length <= 24

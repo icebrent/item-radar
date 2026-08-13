@@ -1,39 +1,43 @@
-<view class="page detail-page">
-  <empty-state wx:if="{{missing}}" title="找不到这个物品" description="它可能已经被删除。" />
-  <block wx:if="{{detail}}">
-    <view class="top-actions">
-      <button class="top-action top-action--back" bindtap="goBack">‹<text>返回</text></button>
-      <view class="top-actions__right"><button class="top-action" bindtap="editItem">编辑</button><view class="menu-wrap"><button class="top-action top-action--more" bindtap="toggleMenu">•••</button><view wx:if="{{menuOpen}}" class="more-menu card"><button bindtap="askDelete">删除物品</button></view></view></view>
+<view class="detail-screen">
+  <view class="detail-navigation" style="height:{{navHeight}}px">
+    <view class="detail-navigation__bar" style="top:{{navTop}}px;height:40px;padding-right:{{navRightInset}}px">
+      <button class="detail-nav-back" aria-label="返回" bindtap="goBack"><image src="/assets/actions/arrow-left.png" mode="aspectFit" /><text>返回</text></button>
+      <view class="detail-nav-actions"><button class="detail-nav-icon" aria-label="编辑物品属性" bindtap="editItem"><image src="/assets/actions/edit-3.png" mode="aspectFit" /></button><view class="menu-wrap"><button class="detail-nav-icon" aria-label="更多操作" bindtap="toggleMenu"><image src="/assets/actions/more-horizontal.png" mode="aspectFit" /></button><view wx:if="{{menuOpen}}" class="more-menu card"><button bindtap="askDelete">删除物品</button></view></view></view>
     </view>
-    <view class="detail-hero">
-      <view class="detail-identity">
-        <view class="status-icon"><lifecycle-icon src="{{detail.lifecycleIcon}}" label="{{detail.lifecycleLabel}}" size="56" /></view>
-        <view class="detail-copy"><text class="tag lifecycle-tag">{{detail.lifecycleLabel}}</text><view class="detail-title">{{detail.name}}</view></view>
-      </view>
-    </view>
-    <view class="list status-list"><view wx:for="{{detail.statuses}}" wx:key="id" class="status-box card status-box--{{item.severity}}"><view><text class="badge badge--{{item.severity}}">{{item.severityLabel}}</text><text class="status-box__title">{{item.title}}</text></view><text class="status-box__reason">{{item.reason}}</text></view></view>
-    <view class="section-title">物品信息</view>
-    <view class="info-grid card"><view wx:for="{{detail.informationRows}}" wx:key="label"><small>{{item.label}}</small><text>{{item.value}}</text></view></view>
-    <view class="section-title">提醒设置</view><view class="rule-card card">{{detail.ruleSummary}}</view>
-    <view class="section-title">记录统计</view><view class="info-grid card"><view wx:for="{{detail.statisticsRows}}" wx:key="label"><small>{{item.label}}</small><text>{{item.value}}</text></view></view>
-    <view class="section-title">趋势</view><trend-chart trend="{{detail.trend}}" currency="{{detail.currency}}" />
-    <view class="section-title"><text>历史记录</text><text class="count">{{detail.events.length}}</text></view>
-    <view class="list">
-      <empty-state wx:if="{{!detail.events.length}}" title="还没有记录。" />
-      <view wx:for="{{detail.events}}" wx:key="id" class="event card" data-id="{{item.id}}" bindtap="editEvent">
-        <view>
-          <text class="event__label">{{item.label}} · {{item.dateLabel}}</text>
-          <text class="event__description">{{item.description}}</text>
-          <text wx:if="{{item.quantityLabel}}" class="event__detail">数量：{{item.quantityLabel}}</text>
-          <text wx:if="{{item.serviceProviderLabel}}" class="event__detail">地点或服务商：{{item.serviceProviderLabel}}</text>
-          <text wx:if="{{item.expiryDateLabel}}" class="event__detail">新到期日期：{{item.expiryDateLabel}}</text>
-          <text wx:if="{{item.costLabel}}" class="event__detail">费用：{{item.costLabel}}</text>
-          <text wx:if="{{item.autoRenewLabel}}" class="event__detail">自动续期：{{item.autoRenewLabel}}</text>
-          <text wx:if="{{item.notesLabel}}" class="event__detail">备注：{{item.notesLabel}}</text>
+  </view>
+  <view class="page detail-page">
+    <empty-state wx:if="{{missing}}" title="找不到这个物品" description="它可能已经被删除。" />
+    <block wx:if="{{detail}}">
+      <view class="detail-hero">
+        <view class="detail-identity">
+          <view class="status-icon"><lifecycle-icon src="{{detail.lifecycleIcon}}" label="{{detail.lifecycleLabel}}" size="56" /></view>
+          <view class="detail-copy"><text class="tag lifecycle-tag">{{detail.lifecycleLabel}}</text><view class="detail-title">{{detail.name}}</view></view>
         </view>
-        <text class="chevron">›</text>
       </view>
-    </view>
-  </block>
-  <confirm-dialog open="{{confirming}}" title="删除“{{detail.name}}”？" description="物品及其全部记录都会被删除。此操作无法撤销。" confirm-text="删除物品" bind:cancel="cancelDelete" bind:confirm="deleteItem" />
+      <view class="list status-list"><view wx:for="{{detail.statuses}}" wx:key="id" class="status-box card status-box--{{item.severity}}"><view><text class="badge badge--{{item.severity}}">{{item.severityLabel}}</text><text class="status-box__title">{{item.title}}</text></view><text class="status-box__reason">{{item.reason}}</text></view></view>
+      <view class="section-title">物品信息</view>
+      <view class="info-grid card"><view wx:for="{{detail.informationRows}}" wx:key="label"><small>{{item.label}}</small><text>{{item.value}}</text></view></view>
+      <view class="section-title">提醒设置</view><view class="rule-card card">{{detail.ruleSummary}}</view>
+      <view class="section-title">记录统计</view><view class="info-grid card"><view wx:for="{{detail.statisticsRows}}" wx:key="label"><small>{{item.label}}</small><text>{{item.value}}</text></view></view>
+      <view class="section-title">趋势</view><trend-chart trend="{{detail.trend}}" currency="{{detail.currency}}" />
+      <view class="section-title"><text>历史记录</text><text class="count">{{detail.events.length}}</text></view>
+      <view class="list">
+        <empty-state wx:if="{{!detail.events.length}}" title="还没有记录。" />
+        <view wx:for="{{detail.events}}" wx:key="id" class="event card" data-id="{{item.id}}" data-type="{{item.type}}" bindtap="editEvent">
+          <view>
+            <text class="event__label">{{item.label}} · {{item.dateLabel}}</text>
+            <text class="event__description">{{item.description}}</text>
+            <text wx:if="{{item.quantityLabel}}" class="event__detail">数量：{{item.quantityLabel}}</text>
+            <text wx:if="{{item.serviceProviderLabel}}" class="event__detail">地点或服务商：{{item.serviceProviderLabel}}</text>
+            <text wx:if="{{item.expiryDateLabel}}" class="event__detail">新到期日期：{{item.expiryDateLabel}}</text>
+            <text wx:if="{{item.costLabel}}" class="event__detail">{{item.type === 'purchased' ? '购买价格' : '费用'}}：{{item.costLabel}}</text>
+            <text wx:if="{{item.autoRenewLabel}}" class="event__detail">自动续期：{{item.autoRenewLabel}}</text>
+            <text wx:if="{{item.notesLabel}}" class="event__detail">备注：{{item.notesLabel}}</text>
+          </view>
+          <image wx:if="{{item.type !== 'purchased'}}" class="event__action-indicator" src="/assets/actions/edit-3.png" mode="aspectFit" />
+        </view>
+      </view>
+    </block>
+    <confirm-dialog open="{{confirming}}" title="删除“{{detail.name}}”？" description="物品及其全部记录都会被删除。" confirm-text="删除物品" bind:cancel="cancelDelete" bind:confirm="deleteItem" />
+  </view>
 </view>

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultRules } from '../models/lifecycle'
 import type { Item, ItemEvent } from '../models/types'
-import { eventMetadata, rebuildItemState, sortEventsByBusinessDateDesc } from './events'
+import { eventMetadata, rebuildItemState, sortEventsByBusinessDateDesc, syncPurchasedEvent } from './events'
 import { formatMoney } from './date'
 import { actionableStatuses, getItemStatuses, lifecycleAnalysis } from './status'
 import { buildLifecycleTrend } from './trendData'
@@ -83,13 +83,13 @@ describe('item lifecycle domain behavior', () => {
 
     const analysis = lifecycleAnalysis(baseItem(), events)
     expect(analysis.latestInterval).toBe(28)
-    expect(analysis.averageInterval).toBe(30)
+    expect(analysis.averageInterval).toBe(29.5)
 
     expect(buildLifecycleTrend(baseItem(), events)).toMatchObject({
       state: 'ready',
       kind: 'interval',
       latest: 28,
-      average: 30,
+      average: 29.5,
     })
   })
 
@@ -110,5 +110,19 @@ describe('item lifecycle domain behavior', () => {
     expect(currencySupportsAmounts('')).toBe(true)
     expect(currencySupportsAmounts('', 0)).toBe(false)
     expect(currencySupportsAmounts('USD', 0)).toBe(true)
+  })
+
+  it('keeps purchase history synchronized without changing durable activity statistics', () => {
+    const item = baseItem({ lifecycleType: 'durable', templateId: 'template-durable', rules: defaultRules('durable'), purchaseDate: '2026-01-15', purchasePrice: 2400, notes: '首次购买' })
+    const purchased = record('purchase', '2026-01-15', 'purchased', { cost: 2400, notes: '首次购买' })
+    const usage = record('usage', '2026-02-01', 'usage')
+    const maintenance = record('maintenance', '2026-03-01', 'maintenance')
+    const analysis = lifecycleAnalysis(item, [purchased, usage, maintenance])
+    expect(analysis.events.map(event => event.type)).toEqual(['usage', 'maintenance'])
+    expect(analysis.usageCount).toBe(1)
+    expect(analysis.lastMaintenance).toBe('2026-03-01')
+
+    const changed = { ...item, purchaseDate: '2026-01-20', purchasePrice: 2000, notes: '更正购买信息' }
+    expect(syncPurchasedEvent(purchased, changed, '2026-08-13T00:00:00.000Z')).toMatchObject({ date: '2026-01-20', type: 'purchased', description: '购买', metadata: { cost: 2000, notes: '更正购买信息' } })
   })
 })

@@ -2,7 +2,11 @@
   <view class="page-header"><view class="page-title">历史记录</view></view>
   <scroll-view class="segmented-scroll" scroll-x enhanced show-scrollbar="false"><view class="segmented"><view wx:for="{{filters}}" wx:key="value" class="chip {{filter === item.value ? 'chip--active' : ''}}" data-value="{{item.value}}" bindtap="chooseFilter">{{item.label}}</view></view></scroll-view>
   <view class="list history-list">
-    <empty-state wx:if="{{!rows.length}}" title="还没有记录" description="添加物品或为已有物品添加记录后，会显示在这里。" />
-    <view wx:for="{{rows}}" wx:key="id" class="event card"><view class="event__main" data-id="{{item.itemId}}" bindtap="openItem"><view class="event__top"><text class="event__item">{{item.itemName}}</text><text class="tag">{{item.label}}</text></view><text class="event__description">{{item.description}}</text><view class="event__meta"><text>{{item.dateLabel}}</text><text wx:if="{{item.costLabel}}"> · {{item.costLabel}}</text></view></view><button class="event__edit" data-id="{{item.id}}" bindtap="editEvent">编辑</button></view>
+    <empty-state wx:if="{{!rows.length}}" title="{{hasEvents ? '这个筛选没有记录' : '还没有记录'}}" description="{{hasEvents ? '选择其他分类查看现有记录。' : '添加物品或为已有物品添加记录后，会显示在这里。'}}" action-text="{{hasEvents ? '查看全部记录' : ''}}" bind:action="showAll" />
+    <view wx:for="{{rows}}" wx:key="id" class="event card" data-id="{{item.itemId}}" bindtap="openItem">
+      <view class="event__icon"><lifecycle-icon src="{{item.lifecycleIcon}}" label="{{item.lifecycleLabel}}" size="40" /></view>
+      <view class="event__main"><text class="event__item">{{item.itemName}}</text><text class="event__description">{{item.description}}</text><view class="event__metadata"><text wx:if="{{item.quantityLabel}}">数量：{{item.quantityLabel}}</text><text wx:if="{{item.serviceProviderLabel}}">地点或服务商：{{item.serviceProviderLabel}}</text><text wx:if="{{item.expiryDateLabel}}">新到期日期：{{item.expiryDateLabel}}</text><text wx:if="{{item.costLabel}}">{{item.type === 'purchased' ? '购买价格' : '费用'}}：{{item.costLabel}}</text><text wx:if="{{item.autoRenewLabel}}">自动续期：{{item.autoRenewLabel}}</text><text wx:if="{{item.notesLabel}}">备注：{{item.notesLabel}}</text></view><text class="event__date">{{item.dateLabel}}</text></view>
+      <view wx:if="{{item.type !== 'purchased'}}" class="event__actions"><button class="event__action" aria-label="编辑记录" data-id="{{item.id}}" catchtap="editEvent"><image class="event__action-image" src="/assets/actions/edit-3.png" mode="aspectFit" /></button></view>
+    </view>
   </view>
 </view>

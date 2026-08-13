@@ -28,4 +28,6 @@ export function formatDate(value?: string): string {
 }
 export const unitLabel = (unit: IntervalUnit) => ({ day: '天', week: '周', month: '个月', year: '年' }[unit])
 export const formatMoney = (value: number, currency: string) => `${new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 8 }).format(value)} ${currency}`
+export const formatRoundedNumber = (value: number) => new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 0 }).format(Math.round(value))
+export const formatRoundedMoney = (value: number, currency: string) => `${formatRoundedNumber(value)} ${currency}`
 export const uid = () => crypto.randomUUID()

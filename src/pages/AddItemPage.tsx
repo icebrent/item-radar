@@ -5,28 +5,26 @@ import { Button, Field, HelpButton } from '../components/ui'
 import { useAppData } from '../hooks/useAppData'
 import { defaultRules, lifecycleOrder, lifecycleTypes, ruleSummary } from '../models/lifecycle'
 import type { Item, LifecycleRecordInput, LifecycleRules, LifecycleType } from '../models/types'
-import { DEFAULT_NEW_ITEM_CURRENCY } from '../services/storage'
-import { today } from '../utils/date'
+import { createBlankAddItemForm, createNewItemDraft, initialRecordForNewItem, type AddItemForm } from '../utils/addItemDraft'
 import { existingItemStep, initialAddStep, newItemStep, previousAddStep, type AddStep } from '../utils/addFlow'
 
-interface Form { date: string; cost: string; notes: string; quantity: string; serviceProvider: string; expiryDate: string; autoRenew: boolean; warrantyEndsAt: string; model: string; purchasePrice: string; action: 'usage' | 'maintenance' }
-const blank = (): Form => ({ date: today(), cost: '', notes: '', quantity: '', serviceProvider: '', expiryDate: '', autoRenew: false, warrantyEndsAt: '', model: '', purchasePrice: '', action: 'usage' })
 const moneyFieldLabel = (label: string, currency: string) => currency.trim() ? `${label}（${currency.trim()}）` : label
 
 export function AddItemPage({ onCancel, onCreated }: { onCancel: () => void; onCreated: (id: string) => void }) {
   const app = useAppData()
   const items = useMemo(() => [...app.data.items].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN')), [app.data.items])
   const [step, setStep] = useState<AddStep>(initialAddStep)
-  const [name, setName] = useState('')
-  const [currency, setCurrency] = useState(DEFAULT_NEW_ITEM_CURRENCY)
-  const [recordCurrency, setRecordCurrency] = useState('')
-  const [type, setType] = useState<LifecycleType>('consumable')
-  const [rules, setRules] = useState<LifecycleRules>(defaultRules('consumable'))
-  const [unit, setUnit] = useState('份')
-  const [form, setForm] = useState(blank)
-  const [rulesOpen, setRulesOpen] = useState(false)
-  const [error, setError] = useState('')
-  const [errorField, setErrorField] = useState('')
+  const [draft, setDraft] = useState(createNewItemDraft)
+  const { name, currency, recordCurrency, type, rules, unit, form, rulesOpen, error, errorField } = draft
+  const setName = (value: string) => setDraft(previous => ({ ...previous, name: value }))
+  const setCurrency = (value: string) => setDraft(previous => ({ ...previous, currency: value }))
+  const setRecordCurrency = (value: string) => setDraft(previous => ({ ...previous, recordCurrency: value }))
+  const setRules = (value: LifecycleRules) => setDraft(previous => ({ ...previous, rules: value }))
+  const setUnit = (value: string) => setDraft(previous => ({ ...previous, unit: value }))
+  const setForm = (value: AddItemForm | ((previous: AddItemForm) => AddItemForm)) => setDraft(previous => ({ ...previous, form: typeof value === 'function' ? value(previous.form) : value }))
+  const setRulesOpen = (value: boolean | ((previous: boolean) => boolean)) => setDraft(previous => ({ ...previous, rulesOpen: typeof value === 'function' ? value(previous.rulesOpen) : value }))
+  const setError = (value: string) => setDraft(previous => ({ ...previous, error: value }))
+  const setErrorField = (value: string) => setDraft(previous => ({ ...previous, errorField: value }))
   const nameRef = useRef<HTMLInputElement>(null); const dateRef = useRef<HTMLInputElement>(null); const costRef = useRef<HTMLInputElement>(null); const purchasePriceRef = useRef<HTMLInputElement>(null); const quantityRef = useRef<HTMLInputElement>(null); const expiryRef = useRef<HTMLInputElement>(null); const unitRef = useRef<HTMLInputElement>(null); const currencyRef = useRef<HTMLInputElement>(null)
   const isNew = step.kind === 'new'
   const item = step.kind === 'existing' ? items.find(candidate => candidate.id === step.itemId) : undefined
@@ -35,11 +33,11 @@ export function AddItemPage({ onCancel, onCreated }: { onCancel: () => void; onC
   const activeCurrency = item ? (item.currency || recordCurrency) : currency
   const enteredAmount = isNew ? (activeType === 'durable' ? form.purchasePrice !== '' : form.cost !== '') : form.cost !== ''
   const clearFieldError = (field: string) => { if (errorField === field) { setError(''); setErrorField('') } }
-  const set = <K extends keyof Form>(key: K, value: Form[K]) => { setForm(previous => ({ ...previous, [key]: value })); clearFieldError(key) }
-  const beginNew = () => { setStep(newItemStep()); setCurrency(DEFAULT_NEW_ITEM_CURRENCY); setRecordCurrency(''); setForm(blank()); setError(''); setErrorField('') }
-  const beginExisting = (selected: Item) => { setStep(existingItemStep(selected.id)); setRecordCurrency(selected.currency); setForm({ ...blank(), autoRenew: selected.lifecycleState?.autoRenew ?? false, action: selected.rules.kind === 'durable' && selected.rules.trackMaintenance && !selected.rules.trackUsage ? 'maintenance' : 'usage' }); setError(''); setErrorField('') }
+  const set = <K extends keyof AddItemForm>(key: K, value: AddItemForm[K]) => { setForm(previous => ({ ...previous, [key]: value })); clearFieldError(key) }
+  const beginNew = () => { setDraft(createNewItemDraft()); setStep(newItemStep()) }
+  const beginExisting = (selected: Item) => { setStep(existingItemStep(selected.id)); setRecordCurrency(selected.currency); setForm({ ...createBlankAddItemForm(), autoRenew: selected.lifecycleState?.autoRenew ?? false, action: selected.rules.kind === 'durable' && selected.rules.trackMaintenance && !selected.rules.trackUsage ? 'maintenance' : 'usage' }); setError(''); setErrorField('') }
   const goBack = () => { if (step.kind === 'choose') onCancel(); else { setStep(previousAddStep()); setRecordCurrency(''); setError(''); setErrorField('') } }
-  const changeType = (next: LifecycleType) => { setType(next); setRules(defaultRules(next)); setForm(blank()); setRulesOpen(false) }
+  const changeType = (next: LifecycleType) => setDraft(previous => ({ ...previous, type: next, rules: defaultRules(next), form: createBlankAddItemForm(), rulesOpen: false }))
   const recordInput = (): LifecycleRecordInput => ({ date: form.date, cost: form.cost === '' ? undefined : Number(form.cost), notes: form.notes.trim() || undefined, quantity: form.quantity === '' ? undefined : Number(form.quantity), serviceProvider: form.serviceProvider.trim() || undefined, expiryDate: form.expiryDate || undefined, autoRenew: form.autoRenew, action: form.action })
   const fail = (message: string, field: string, ref?: React.RefObject<HTMLElement | null>) => { setError(message); setErrorField(field); ref?.current?.focus(); return false }
   const submit = () => {
@@ -57,8 +55,10 @@ export function AddItemPage({ onCancel, onCreated }: { onCancel: () => void; onC
     if (item) { if (app.addActivity(item.id, recordInput(), { itemCurrency: recordCurrency.trim() || undefined })) onCreated(item.id); return }
     const template = app.data.templates.find(candidate => candidate.lifecycleType === type)
     if (!template) { fail('暂时无法创建这个物品，请稍后再试', 'form'); return }
-    const input = recordInput()
-    const id = app.createItem({ name: trimmed, currency: trimmedCurrency, template, rules, unit: type === 'consumable' ? unit.trim() : undefined, purchaseDate: type === 'durable' ? form.date : undefined, purchasePrice: type === 'durable' && form.purchasePrice !== '' ? Number(form.purchasePrice) : undefined, notes: type === 'durable' ? form.notes.trim() || undefined : undefined, model: type === 'durable' ? form.model.trim() || undefined : undefined, warrantyEndsAt: type === 'durable' ? form.warrantyEndsAt || undefined : undefined, initialRecord: type === 'durable' ? undefined : input })
+    const initialRecord = initialRecordForNewItem(type, form)
+    const id = app.createItem({ name: trimmed, currency: trimmedCurrency, template, rules, unit: type === 'consumable' ? unit.trim() : undefined, purchaseDate: type === 'durable' ? form.date : undefined, purchasePrice: type === 'durable' && form.purchasePrice !== '' ? Number(form.purchasePrice) : undefined, notes: type === 'durable' ? form.notes.trim() || undefined : undefined, model: type === 'durable' ? form.model.trim() || undefined : undefined, warrantyEndsAt: type === 'durable' ? form.warrantyEndsAt || undefined : undefined, initialRecord })
+    setDraft(createNewItemDraft())
+    setStep(initialAddStep())
     onCreated(id)
   }
 
@@ -72,7 +72,7 @@ export function AddItemPage({ onCancel, onCreated }: { onCancel: () => void; onC
         {activeType === 'consumable' && <div className="field-row"><Field label="本次补货数量" error={errorField === 'quantity' ? error : undefined}><input ref={quantityRef} type="number" min="0.01" step="any" value={form.quantity} onChange={event => set('quantity', event.target.value)} placeholder="可选" /></Field>{isNew ? <Field label="数量单位" required error={errorField === 'unit' ? error : undefined}><input ref={unitRef} maxLength={8} value={unit} onChange={event => { setUnit(event.target.value); clearFieldError('unit') }} placeholder="袋、盒、卷、包" /></Field> : <Field label="数量单位"><input value={item?.unit ?? ''} disabled /></Field>}</div>}
         {activeType === 'recurringActivity' && <Field label="地点或服务商"><input value={form.serviceProvider} onChange={event => set('serviceProvider', event.target.value)} placeholder="可选" /></Field>}
         {activeType === 'durable' && isNew && <><div className="field-row"><Field label={moneyFieldLabel('购买价格', activeCurrency)} error={errorField === 'purchasePrice' ? error : undefined}><input ref={purchasePriceRef} type="number" min="0" step="any" value={form.purchasePrice} onChange={event => set('purchasePrice', event.target.value)} placeholder="可选" /></Field><Field label="型号"><input value={form.model} onChange={event => set('model', event.target.value)} placeholder="可选" /></Field></div><Field label="保修截止日期"><input type="date" value={form.warrantyEndsAt} onInput={event => set('warrantyEndsAt', event.currentTarget.value)} /></Field></>}
-        {activeType === 'durable' && !isNew && activeRules.kind === 'durable' && (activeRules.trackUsage || activeRules.trackMaintenance) && <Field label="本次操作"><select value={form.action} onChange={event => set('action', event.target.value as Form['action'])}>{activeRules.trackUsage && <option value="usage">使用一次</option>}{activeRules.trackMaintenance && <option value="maintenance">已维护</option>}</select></Field>}
+        {activeType === 'durable' && !isNew && activeRules.kind === 'durable' && (activeRules.trackUsage || activeRules.trackMaintenance) && <Field label="本次操作"><select value={form.action} onChange={event => set('action', event.target.value as AddItemForm['action'])}>{activeRules.trackUsage && <option value="usage">使用一次</option>}{activeRules.trackMaintenance && <option value="maintenance">已维护</option>}</select></Field>}
         {activeType === 'durable' && !isNew && activeRules.kind === 'durable' && !activeRules.trackUsage && !activeRules.trackMaintenance && <p className="inline-hint">这个物品尚未开启使用或维护记录。请先进入详情调整提醒设置。</p>}
         {activeType === 'renewal' && <><Field label="新的到期日期" required error={errorField === 'expiryDate' ? error : undefined}><input ref={expiryRef} type="date" value={form.expiryDate} onInput={event => set('expiryDate', event.currentTarget.value)} /></Field><label className="check-field"><input type="checkbox" checked={form.autoRenew} onChange={event => set('autoRenew', event.target.checked)} /><span>自动续期</span></label></>}
         {!isNew && item && !item.currency && activeType !== 'durable' && <Field label="货币" required={enteredAmount} hint="填写金额时必填" error={errorField === 'currency' ? error : undefined}><input ref={currencyRef} value={recordCurrency} maxLength={24} onChange={event => { setRecordCurrency(event.target.value); clearFieldError('currency') }} placeholder="例如：日元、人民币、USD" /></Field>}

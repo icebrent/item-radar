@@ -18,7 +18,7 @@ export function lifecycleAnalysis(item: Item, events: ItemEvent[]) {
   return {
     events: relevant,
     latestInterval: intervals.at(-1),
-    averageInterval: intervals.length ? Math.round(intervals.reduce((sum, value) => sum + value, 0) / intervals.length) : undefined,
+    averageInterval: intervals.length ? intervals.reduce((sum, value) => sum + value, 0) / intervals.length : undefined,
     latestCost: costs.at(-1),
     averageCost: costs.length ? costs.reduce((sum, value) => sum + value, 0) / costs.length : undefined,
     averageQuantity: quantities.length ? quantities.reduce((sum, value) => sum + value, 0) / quantities.length : undefined,
@@ -31,7 +31,7 @@ export function lifecycleAnalysis(item: Item, events: ItemEvent[]) {
 
 function cycleReference(item: Item, events: ItemEvent[]) {
   const average = lifecycleAnalysis(item, events).averageInterval
-  return average === undefined ? `设置周期 ${item.rules.kind === 'consumable' || item.rules.kind === 'recurringActivity' ? daysFor(item.rules.cycleValue, item.rules.cycleUnit) : 0} 天` : `平均周期 ${average} 天`
+  return average === undefined ? `设置周期 ${item.rules.kind === 'consumable' || item.rules.kind === 'recurringActivity' ? daysFor(item.rules.cycleValue, item.rules.cycleUnit) : 0} 天` : `平均周期 ${Math.round(average)} 天`
 }
 
 export function getItemStatuses(item: Item, events: ItemEvent[]): ItemStatus[] {

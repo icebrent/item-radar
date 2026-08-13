@@ -248,23 +248,25 @@ dd { margin: 0; color: #333f38; font-weight: 600; font-size: 13px; overflow-wrap
 
 /* History and settings */
 .activity-list { overflow: hidden; border: 1px solid var(--line); border-radius: 15px; background: #fff; }
-.activity-row { width: 100%; border: 0; border-bottom: 1px solid #edf0ee; padding: 13px 14px; background: #fff; color: var(--ink); display: flex; align-items: flex-start; gap: 11px; text-align: left; }
+.activity-row { width: 100%; border: 0; border-bottom: 1px solid #edf0ee; padding: 11px 13px; background: #fff; color: var(--ink); display: flex; align-items: center; gap: 11px; text-align: left; cursor: pointer; }
+.activity-row:focus-visible { position: relative; outline: 2px solid var(--green); outline-offset: -2px; }
 .activity-row:last-child { border-bottom: 0; }
-.activity-icon { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: var(--blue-soft); color: var(--blue); }
-.activity-icon--maintenance, .activity-icon--usage { background: var(--green-soft); color: var(--green); }
-.activity-icon--replacement, .activity-icon--restock { background: var(--orange-soft); color: var(--orange); }
-.activity-content { flex: 1; }
-.activity-content > span { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.activity-content strong { font-size: 13px; }
-.activity-content em { padding: 3px 7px; border-radius: 10px; color: #68716c; background: #f0f2f1; font-size: 9px; font-style: normal; }
-.activity-content p { margin: 4px 0; color: #525e57; font-size: 12px; }
+.activity-icon { flex: none; align-self: center; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: var(--green-soft); color: var(--green); }
+.activity-content { flex: 1; min-width: 0; }
+.activity-content strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.activity-content p { margin: 3px 0; overflow: hidden; color: #525e57; font-size: 11px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.activity-content .activity-meta { color: var(--muted); font-size: 10px; }
 .activity-content time { color: #929995; font-size: 10px; }
-.activity-actions { display: flex !important; justify-content: flex-start !important; flex-wrap: wrap; gap: 8px !important; margin-top: 7px; }
-.activity-actions .button { min-height: 28px; padding: 3px 0; font-size: 11px; }
+.activity-actions { display: flex; flex: none; align-self: center; gap: 6px; }
+.activity-actions .icon-button { width: 36px; height: 36px; border-radius: 10px; color: var(--green); }
 .settings-card { margin-bottom: 13px; padding: 17px; border: 1px solid var(--line); border-radius: 15px; background: #fff; }
 .settings-card h2 { margin-bottom: 6px; font-size: 16px; }
 .settings-card > p { color: var(--muted); font-size: 12px; line-height: 1.55; margin-bottom: 16px; }
 .settings-card .field-row { margin-bottom: 15px; }
+.settings-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0 15px; }
+.settings-stats div { display: flex; flex-direction: column; align-items: center; padding: 12px 8px; border-radius: 11px; background: var(--green-soft); }
+.settings-stats strong { color: var(--green); font-size: 20px; }
+.settings-stats span { margin-top: 3px; color: var(--muted); font-size: 10px; }
 .settings-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .settings-actions .button { width: 100%; }
 .backup-block { display: grid; gap: 9px; margin-top: 14px; }
@@ -274,6 +276,13 @@ dd { margin: 0; color: #333f38; font-weight: 600; font-size: 13px; overflow-wrap
 .legacy-backup p { margin: 9px 0; line-height: 1.5; }
 .danger-zone { border-color: #eed5d3; }
 .danger-zone h2 { color: var(--red); }
+.danger-zone__action { display: flex; justify-content: center; }
+
+@media (max-width: 420px) {
+  .activity-row { padding-inline: 11px; gap: 9px; }
+  .activity-actions { gap: 4px; }
+  .activity-actions .icon-button { width: 38px; height: 38px; }
+}
 
 /* Modal */
 .modal-backdrop { position: fixed; z-index: 50; inset: 0; padding: 18px; background: rgba(18,25,21,.48); display: flex; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
