@@ -1,20 +1,25 @@
+.top-actions{display:flex;align-items:center;justify-content:space-between;margin-bottom:28rpx}.top-actions__right{display:flex;align-items:center;gap:12rpx}.top-action{min-height:68rpx;margin:0;padding:0 20rpx;border:0;border-radius:18rpx;background:#edf3ef;color:#26734e;font-size:25rpx}.top-action::after{border:0}.top-action--back{padding-left:10rpx;background:transparent;font-size:38rpx}.top-action--back text{margin-left:6rpx;font-size:25rpx;vertical-align:4rpx}.top-action--more{min-width:68rpx;padding:0}.menu-wrap{position:relative}.more-menu{position:absolute;z-index:10;right:0;top:78rpx;width:210rpx;padding:8rpx}.more-menu button{width:100%;margin:0;border:0;background:#fff;color:#b42318;font-size:25rpx;text-align:left}.more-menu button::after{border:0}
 .detail-hero {
-  padding: 30rpx;
+  padding: 0 0 28rpx;
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  background: linear-gradient(140deg, #fff, #e9f4ed);
+  align-items: center;
 }
 
 .detail-identity {
   display: flex;
   align-items: center;
   gap: 18rpx;
+  min-width:0;
 }
+.detail-copy{min-width:0;flex:1}.status-icon{flex:none;width:104rpx;height:104rpx;border-radius:30rpx;display:flex;align-items:center;justify-content:center;background:#e7f1ea}.lifecycle-tag{margin-bottom:8rpx}
 
 .detail-title {
   font-size: 48rpx;
   font-weight: 750;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  max-width:calc(100vw - 190rpx);
 }
 
 .edit-button {
@@ -26,7 +31,7 @@
 }
 
 .edit-button::after { border: 0; }
-.action-row { margin-top: 20rpx; }
+.status-list{margin-bottom:20rpx}
 
 .status-box {
   padding: 24rpx;
@@ -75,27 +80,12 @@
   margin-top: 8rpx;
 }
 
-.rule-card,
-.trend-card {
+.rule-card {
   padding: 26rpx;
   font-size: 25rpx;
   line-height: 1.6;
 }
 
-.trend-card {
-  display: flex;
-  flex-direction: column;
-}
-
-.trend-card__mark {
-  font-size: 38rpx;
-  color: #187348;
-}
-
-.trend-card small {
-  color: #78847d;
-  margin-top: 8rpx;
-}
 
 .event {
   display: flex;
@@ -118,10 +108,4 @@
   font-size: 23rpx;
   color: #6e7b73;
   margin-top: 7rpx;
-}
-
-.danger-section {
-  margin-top: 50rpx;
-  padding-top: 28rpx;
-  border-top: 1rpx solid #e5d7d4;
 }

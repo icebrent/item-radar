@@ -1,9 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defaultRules as webDefaultRules, lifecycleIconText as webIconText, lifecycleOrder as webOrder, lifecycleTypes as webTypes, ruleSummary as webRuleSummary } from '../models/lifecycle'
+import { defaultRules as webDefaultRules, lifecycleIconName as webIconName, lifecycleOrder as webOrder, lifecycleTypes as webTypes, ruleSummary as webRuleSummary } from '../models/lifecycle'
 import type { Item as WebItem, ItemEvent as WebEvent, LifecycleType } from '../models/types'
 import { eventMetadata as webEventMetadata } from './events'
 import { averageCost as webAverageCost, cycleRecommendation as webRecommendation, getItemStatuses as webStatuses, heldDays as webHeldDays, lifecycleAnalysis as webAnalysis } from './status'
-import { defaultRules as wechatDefaultRules, lifecycleIconText as wechatIconText, lifecycleOrder as wechatOrder, lifecycleTypes as wechatTypes, ruleSummary as wechatRuleSummary } from '../../wechat/miniprogram/models/lifecycle'
+import { defaultRules as wechatDefaultRules, lifecycleIconName as wechatIconName, lifecycleOrder as wechatOrder, lifecycleTypes as wechatTypes, ruleSummary as wechatRuleSummary } from '../../wechat/miniprogram/models/lifecycle'
+import { buildLifecycleTrend as webTrend } from './trendData'
+import { buildLifecycleTrend as wechatTrend } from '../../wechat/miniprogram/utils/trendData'
+import { decodeBackupCode as webDecodeBackupCode, encodeBackupCode as webEncodeBackupCode } from './backupCode'
+import { decodeBackupCode as wechatDecodeBackupCode, encodeBackupCode as wechatEncodeBackupCode } from '../../wechat/miniprogram/utils/backupCode'
 import type { Item as WechatItem, ItemEvent as WechatEvent } from '../../wechat/miniprogram/models/types'
 import { eventMetadata as wechatEventMetadata } from '../../wechat/miniprogram/utils/events'
 import { averageCost as wechatAverageCost, cycleRecommendation as wechatRecommendation, getItemStatuses as wechatStatuses, heldDays as wechatHeldDays, lifecycleAnalysis as wechatAnalysis } from '../../wechat/miniprogram/utils/status'
@@ -72,12 +76,32 @@ describe('Web and WeChat lifecycle parity contract', () => {
 
   it('keeps lifecycle metadata, defaults, visuals and summaries equivalent', () => {
     expect(wechatOrder).toEqual(webOrder)
-    expect(wechatIconText).toEqual(webIconText)
+    expect(wechatIconName).toEqual(webIconName)
     for (const type of types) {
       expect(wechatTypes[type]).toEqual(webTypes[type])
       expect(wechatDefaultRules(type)).toEqual(webDefaultRules(type))
       expect(wechatRuleSummary(wechatDefaultRules(type))).toBe(webRuleSummary(webDefaultRules(type)))
     }
+  })
+
+  it.each(types)('keeps %s trend data equivalent', type => {
+    const webItem = item(type)
+    const webEvents = fixtures[type]
+    expect(wechatTrend(webItem as unknown as WechatItem, webEvents as unknown as WechatEvent[], '2026-08-12')).toEqual(webTrend(webItem, webEvents, '2026-08-12'))
+  })
+
+  it('round-trips the same backup code across Web and WeChat codecs', () => {
+    const data = { schemaVersion: 4, items: types.map(type => item(type)), events: Object.values(fixtures).flat(), templates: webOrder.map(type => ({ type })) }
+    const webCode = webEncodeBackupCode(data)
+    const wechatCode = wechatEncodeBackupCode(data)
+    expect(webCode).toBe(wechatCode)
+    expect(webDecodeBackupCode(wechatCode)).toEqual({ ok: true, value: data })
+    expect(wechatDecodeBackupCode(webCode)).toEqual({ ok: true, value: data })
+    const [prefix, payload, checksum] = webCode.split('.')
+    const replacement = payload[0] === 'A' ? 'B' : 'A'
+    const damaged = `${prefix}.${replacement}${payload.slice(1)}.${checksum}`
+    expect(webDecodeBackupCode(damaged)).toEqual({ ok: false, reason: 'checksum' })
+    expect(wechatDecodeBackupCode(damaged)).toEqual({ ok: false, reason: 'checksum' })
   })
 
   it.each(types)('keeps %s status and lifecycle analysis equivalent', type => {

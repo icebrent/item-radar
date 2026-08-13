@@ -7,7 +7,13 @@ export const lifecycleTypes: Record<LifecycleType, { name: string; description: 
   renewal: { name: '到期要办', description: '有明确到期时间，需要续期、更新或重新办理。', examples: '例如：车辆年检、驾照、护照、保险、会员资格', dateLabel: '本次办理或续期日期' },
 }
 export const lifecycleOrder: LifecycleType[] = ['consumable', 'recurringActivity', 'durable', 'renewal']
-export const lifecycleIconText: Record<LifecycleType, string> = { consumable: '补', recurringActivity: '循', durable: '物', renewal: '期' }
+export const lifecycleIconName: Record<LifecycleType, 'shopping-bag' | 'repeat-2' | 'package' | 'calendar-clock'> = { consumable: 'shopping-bag', recurringActivity: 'repeat-2', durable: 'package', renewal: 'calendar-clock' }
+export const lifecycleIconPath: Record<LifecycleType, string> = {
+  consumable: '/assets/lifecycle/shopping-bag.png',
+  recurringActivity: '/assets/lifecycle/repeat-2.png',
+  durable: '/assets/lifecycle/package.png',
+  renewal: '/assets/lifecycle/calendar-clock.png',
+}
 export const lifecycleOptions = lifecycleOrder.map(value => ({ value, label: lifecycleTypes[value].name }))
 export function defaultRules(type: LifecycleType): LifecycleRules {
   if (type === 'consumable') return { kind: type, cycleValue: 30, cycleUnit: 'day', remindBeforeDays: 5 }

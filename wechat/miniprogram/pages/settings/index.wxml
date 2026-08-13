@@ -1,12 +1,16 @@
 <view class="page">
   <view class="page-header"><view class="page-title">设置</view></view>
   <view class="settings-card card">
-    <view class="settings-card__title">本机数据</view>
+    <view class="settings-card__title">数据与备份</view>
     <view class="stats">
       <view><text>{{itemCount}}</text><small>个物品</small></view>
       <view><text>{{eventCount}}</text><small>条记录</small></view>
     </view>
-    <view class="settings-card__description">数据只保存在当前设备上。</view>
+    <view class="settings-card__description">数据只保存在当前设备上。备份码可在 Web 和微信之间复制使用。</view>
+    <button class="button button--secondary" bindtap="exportBackupCode">导出备份码</button>
+    <text wx:if="{{exportCode}}" class="backup-code backup-code--output" selectable user-select>{{exportCode}}</text>
+    <label class="field"><view class="field__head">导入备份码</view><textarea class="control control--textarea backup-code" value="{{importCode}}" bindinput="inputBackupCode" placeholder="粘贴以 IR1. 开头的备份码" /></label>
+    <button class="button import-button" disabled="{{!importCode}}" bindtap="prepareImport">导入备份码</button>
   </view>
   <view class="settings-card card danger-zone">
     <view class="settings-card__title">清空数据</view>
@@ -14,4 +18,5 @@
     <button class="button button--danger" bindtap="askClear">清空全部数据</button>
   </view>
   <confirm-dialog open="{{confirming}}" title="清空全部数据？" description="这里保存的所有物品和记录都会被删除，且无法撤销。" confirm-text="全部清空" bind:cancel="cancelClear" bind:confirm="confirmClear" />
+  <confirm-dialog open="{{confirmingImport}}" title="从备份恢复数据？" description="导入后将用备份中的数据替换当前保存的物品和记录。" confirm-text="确认导入" bind:cancel="cancelImport" bind:confirm="confirmImport" />
 </view>

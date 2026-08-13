@@ -4,7 +4,7 @@
 
 Web 和微信是同一个产品的两个原生客户端。两端必须保持数据语义、`lifecycleType` 行为、创建字段、编辑字段、详情字段、统计含义和状态计算一致。
 
-允许页面布局和原生控件不同；Web 可以使用图表，微信可以使用同一领域数据生成的文字摘要。修改任一产品字段或领域规则时，必须同时检查 Web、微信和 `src/utils/clientParity.test.ts`。
+Web 是当前 UI canonical reference。两端产品 UI、信息架构和行为语义统一，平台底层实现可以不同；详细规则见 [`ui-parity-contract.md`](./ui-parity-contract.md)。趋势区域必须由等价 `buildLifecycleTrend` 数据驱动：Web 使用 Recharts，微信使用原生 Canvas 2D，不再以文字摘要替代图表。修改任一产品字段、领域规则或趋势计算时，必须同时检查 Web、微信和 `src/utils/clientParity.test.ts`。
 
 ## category
 
@@ -59,4 +59,8 @@ Web 和微信是同一个产品的两个原生客户端。两端必须保持数�
 
 详情概念顺序为：物品名称 / 当前状态、物品信息、提醒设置、记录统计、趋势、历史记录。提醒使用 `ruleSummary()` 的普通用户表达；无统计数据时使用“记录还不够”“还没有数量记录”“还没有费用记录”等文案。
 
-`lifecycleType` 是类型名称、图标和视觉语义的唯一来源。状态必须等价输出 `severity`、`title`、`reason`；统计必须由纯领域工具输出，不在页面临时重算。跨客户端测试覆盖 lifecycle metadata、默认规则、规则摘要、状态、核心 lifecycle analysis 字段和周期建议。
+`lifecycleType` 是类型名称、图标和视觉语义的唯一来源。四类图标统一使用 Lucide `ShoppingBag` / `Repeat2` / `Package` / `CalendarClock` 视觉源；微信使用由同源生成的轻量本地资产。状态必须等价输出 `severity`、`title`、`reason`；统计与趋势必须由纯领域工具输出，不在页面临时重算。跨客户端测试覆盖 lifecycle metadata、默认规则、规则摘要、状态、核心 lifecycle analysis 字段、周期建议、趋势数据和备份码协议。
+
+## 跨端备份码
+
+主要备份协议为 `IR1.<payload>.<checksum>`：AppData 先序列化为 JSON，再使用确定性的 LZW 字节压缩，随后使用无填充 Base64URL 安全文本编码；checksum 为压缩字节的 CRC-32。两端必须生成相同文本，并在校验格式、checksum、解压、JSON 和 AppData schema 全部通过后才能替换当前数据。旧 v3/v4 JSON 导入暂时保留兼容，但不再作为主要 UI 入口。

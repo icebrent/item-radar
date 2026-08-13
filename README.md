@@ -22,7 +22,7 @@ npm run typecheck:wechat
 
 项目使用 Node.js 24.x 和 npm 11.x。`npm run build` 会先执行与 `npm run typecheck` 相同的 Web TypeScript 严格检查；构建产物位于 `dist/`，可直接部署到 Vercel。Web 数据保存在当前浏览器的 `localStorage` 中。
 
-跨客户端领域一致性测试位于 [`src/utils/clientParity.test.ts`](./src/utils/clientParity.test.ts)，包含在 `npm test` 中。详细字段与维护规则只在 [`docs/client-parity-contract.md`](./docs/client-parity-contract.md) 维护。
+跨客户端领域一致性测试位于 [`src/utils/clientParity.test.ts`](./src/utils/clientParity.test.ts)，包含在 `npm test` 中。字段与计算契约维护在 [`docs/client-parity-contract.md`](./docs/client-parity-contract.md)，跨端信息架构、图标、空状态、详情页和趋势视觉规则维护在 [`docs/ui-parity-contract.md`](./docs/ui-parity-contract.md)。
 
 ## 微信小程序
 
@@ -32,15 +32,15 @@ npm run typecheck:wechat
 2. [`wechat/project.config.json`](./wechat/project.config.json) 已配置当前小程序的正式 AppID；如使用其他小程序账号开发，请替换为对应 AppID。仓库不包含 AppSecret。
 3. 在开发者工具中选择 TypeScript 编译并执行“编译”。首次打开应显示空首页，可从“添加”创建物品。
 
-开发者工具会生成的 `wechat/project.private.config.json` 已被 Git 忽略。未来代码上传私钥、AppSecret 或其他凭据应放在已忽略的 `wechat/secrets/` 或本机安全配置中，不得提交。仓库不包含自动上传或发布配置；微信端当前也不实现备份导入导出、Web/微信同步、云同步或登录。详情中的 Web 折线图在小程序端暂以信息等价的趋势摘要呈现。
+开发者工具会生成的 `wechat/project.private.config.json` 已被 Git 忽略。未来代码上传私钥、AppSecret 或其他凭据应放在已忽略的 `wechat/secrets/` 或本机安全配置中，不得提交。仓库不包含自动上传或发布配置；Web 与微信都支持本地生成和导入 `IR1` 文本备份码，但不实现自动同步、云同步或登录。Web 使用 Recharts、微信使用原生 Canvas 2D 显示同一趋势数据；两端生命周期图标使用相同 Lucide 视觉源。
 
 每个 Item 都有一个自由文本 `currency`，新建时默认值为“人民币”。没有金额的物品可以暂不设置货币；一旦填写购买价格或任一 Event 的 `cost`，货币就必须填写。购买价格和所有关联 Event 的 `cost` 都使用 Item 的货币显示，Event 不重复保存货币。产品不联网获取汇率，也不进行货币换算或跨 Item 金额汇总。
 
 `lifecycleType` 是当前用户真正使用的物品类型，也是名称、图标和领域行为的唯一来源。`category` 已 deprecated，仅作为 schema v4 legacy compatibility field 保留；界面不展示或编辑它，业务逻辑不依赖它，新建 Item 只写入统一兼容占位值。已有 Item 的 category 原值不会被迁移或改写。
 
-## Web 数据备份
+## 跨端数据备份
 
-Web 客户端可在“设置”页面导出 v4 备份，也可以从 v3 或 v4 备份恢复。导入和清空操作都会先要求确认。微信小程序当前不提供备份导入导出。
+Web 与微信都可在“设置”页面导出或导入 `IR1.<payload>.<checksum>` 文本备份码。payload 是 AppData JSON 的实际 LZW 压缩字节经 Base64URL 编码，checksum 使用 CRC-32；导入替换和清空操作都会先要求确认。Web 暂时保留 v3/v4 JSON 文件导入与下载作为兼容入口。
 
 ## 架构
 

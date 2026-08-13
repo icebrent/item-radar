@@ -6,6 +6,7 @@ interface MiniProgramPage {
 declare function Page<T extends object>(options: T & ThisType<T & MiniProgramPage>): void
 declare function Component<T extends object>(options: T & ThisType<T & MiniProgramPage>): void
 declare function App<T extends object>(options: T & ThisType<T>): void
+declare function getCurrentPages(): unknown[]
 declare const wx: any
 declare function setTimeout(callback: () => void, delay?: number): unknown
 

@@ -12,7 +12,7 @@
 - `miniprogram/components/`：危险操作确认、普通帮助和空状态组件。
 - `tests/`：可在 Node/Vitest 中运行的领域一致性和 Storage adapter 测试，不进入小程序运行目录。
 
-`lifecycleType` 是用户可见物品类型、类型视觉与领域行为的唯一来源。`category` 已 deprecated，仅作为 schema v4 legacy compatibility field 保留：不展示、不编辑、不参与图标或业务逻辑，新建 Item 只写入统一占位值，旧 Item 原值保持不变。详细字段契约见 [`../docs/client-parity-contract.md`](../docs/client-parity-contract.md)；同时调用 Web / 微信纯函数的 parity test 位于 [`../src/utils/clientParity.test.ts`](../src/utils/clientParity.test.ts)，通过 `npm test` 运行。
+`lifecycleType` 是用户可见物品类型、类型视觉与领域行为的唯一来源。`category` 已 deprecated，仅作为 schema v4 legacy compatibility field 保留：不展示、不编辑、不参与图标或业务逻辑，新建 Item 只写入统一占位值，旧 Item 原值保持不变。详细字段契约见 [`../docs/client-parity-contract.md`](../docs/client-parity-contract.md)，UI 契约见 [`../docs/ui-parity-contract.md`](../docs/ui-parity-contract.md)；同时调用 Web / 微信纯函数的 parity test 位于 [`../src/utils/clientParity.test.ts`](../src/utils/clientParity.test.ts)，通过 `npm test` 运行。
 
 ## AppID 与本地配置
 
@@ -22,8 +22,8 @@
 
 ## 平台差异
 
-- Web 详情页的 Recharts 交互折线图在微信端改为同一批数据计算出的趋势摘要，避免为图表引入跨端框架或大型依赖。
-- 微信端当前不提供备份导入/导出；也不提供 Web/微信同步或云同步。
+- Web 详情页的 Recharts 折线图在微信端使用等价趋势数据和原生 Canvas 2D 绘制，不引入跨端框架或大型图表依赖。
+- Web 与微信使用 `IR1.<payload>.<checksum>` 文本备份码跨端迁移本机数据；导入前必须确认替换当前数据。两端仍不提供自动同步或云同步。
 - 微信端使用系统导航栏和原生 tabBar，替代浏览器 history、自绘 desktop rail 和 Web fixed bottom navigation。详情通过原生页面栈进入，返回时恢复来源 tab 的页面实例、筛选和滚动上下文。
 - 触控和安全区由原生导航容器配合 `env(safe-area-inset-bottom)` 处理；键盘 focus trap、Escape 和 `prefers-reduced-motion` 属于浏览器契约，在小程序中转译为原生页面/组件行为。
 - 轻量成功反馈使用微信原生 Toast；危险操作使用应用内自定义确认组件，不使用 `wx.showModal`。
@@ -39,6 +39,6 @@
 7. 在 iPhone 安全区机型与约 320px 宽度模拟器检查底部导航、表单和对话框没有遮挡或横向溢出，并确认删除、清空与货币确认对话框的两个按钮等宽且文字居中。
 8. 在设置中尝试取消和确认清空，确认操作不会被误触直接执行。
 
-小程序会在首次读取时把 `item-radar:data:v3` 自动迁移为 `item-radar:data:v4`，为旧 Item 增加 `currency: "日元"`，并保留物品、Event、模板、规则、时间戳、备注和金额。数据仍只保存在当前设备；小程序不联网、不换汇，也不提供备份能力。
+小程序会在首次读取时把 `item-radar:data:v3` 自动迁移为 `item-radar:data:v4`，为旧 Item 增加 `currency: "日元"`，并保留物品、Event、模板、规则、时间戳、备注和金额。数据仍只保存在当前设备；小程序不联网、不换汇，备份码只通过用户主动复制粘贴迁移。
 
 如开发者工具报告编译错误，请保留第一条完整错误（文件、行列和错误文本）以及基础库版本，作为下一轮修正依据。

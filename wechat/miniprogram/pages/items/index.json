@@ -1,1 +1,1 @@
-{ "navigationBarTitleText": "物品", "usingComponents": { "empty-state": "/components/empty-state/index" } }
+{ "navigationBarTitleText": "物品", "usingComponents": { "empty-state": "/components/empty-state/index", "lifecycle-icon": "/components/lifecycle-icon/index" } }

@@ -1,0 +1,8 @@
+<view class="trend-card card {{trend.state === 'empty' ? 'trend-card--empty' : ''}}">
+  <text wx:if="{{trend.state === 'empty'}}" class="empty-message">{{trend.message}}</text>
+  <block wx:else>
+    <view class="trend-head"><text>{{trend.title}}</text></view>
+    <canvas id="trend-canvas" class="trend-canvas" type="2d" aria-label="{{trend.title}}折线图，共{{trend.points.length}}个数据点" />
+    <text wx:if="{{summary}}" class="trend-summary">{{summary}}</text>
+  </block>
+</view>

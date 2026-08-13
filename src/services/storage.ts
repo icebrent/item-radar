@@ -1,5 +1,6 @@
 import { builtInTemplates } from '../models/lifecycle'
 import type { AppData } from '../models/types'
+import { decodeBackupCode } from '../utils/backupCode'
 
 export const STORAGE_KEY = 'item-radar:data:v4'
 export const LEGACY_STORAGE_KEY = 'item-radar:data:v3'
@@ -58,9 +59,16 @@ export function migrateV3(value: unknown): AppData | undefined {
   return { schemaVersion: 4, items: data.items.map(item => ({ ...item, currency: LEGACY_MIGRATION_CURRENCY })) as unknown as AppData['items'], events: data.events, templates: data.templates }
 }
 
-export function parseItemRadarImport(text: string): { ok: true; data: AppData } | { ok: false; reason: 'json' | 'schema' } {
+export function parseItemRadarImport(text: string): { ok: true; data: AppData } | { ok: false; reason: 'format' | 'checksum' | 'payload' | 'json' | 'schema' } {
   let parsed: unknown
-  try { parsed = JSON.parse(text) } catch { return { ok: false, reason: 'json' } }
+  const trimmed = text.trim()
+  if (trimmed.startsWith('IR1.')) {
+    const decoded = decodeBackupCode(trimmed)
+    if (!decoded.ok) return decoded
+    parsed = decoded.value
+  } else {
+    try { parsed = JSON.parse(trimmed) } catch { return { ok: false, reason: 'json' } }
+  }
   if (isAppData(parsed)) return { ok: true, data: normalizeData(parsed) }
   const migrated = migrateV3(parsed)
   return migrated ? { ok: true, data: migrated } : { ok: false, reason: 'schema' }

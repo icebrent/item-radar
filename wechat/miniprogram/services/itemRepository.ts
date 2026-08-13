@@ -12,6 +12,7 @@ const makeEvent = (item: Item, input: LifecycleRecordInput): ItemEvent => {
 
 export const itemRepository = {
   load: () => persistence.load(),
+  replaceData(data: AppData) { persistence.save(data) },
   createItem(input: CreateItemInput): string {
     const data = persistence.load()
     const currency = input.currency.trim()

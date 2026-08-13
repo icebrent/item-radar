@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultRules } from '../models/lifecycle'
 import { formatMoney } from '../utils/date'
 import { DEFAULT_NEW_ITEM_CURRENCY, LEGACY_MIGRATION_CURRENCY, LEGACY_STORAGE_KEY, STORAGE_KEY, freshData, isAppData, loadData, migrateV3, parseItemRadarImport, saveData } from './storage'
+import { encodeBackupCode } from '../utils/backupCode'
 
 function memoryStorage(): Storage {
   const data = new Map<string, string>()
@@ -49,11 +50,13 @@ describe('item data storage contract', () => {
   })
 
   it('accepts v3 and v4 backups and rejects invalid files', () => {
-    const migrated = migrateV3(legacyData())!
-    expect(parseItemRadarImport(JSON.stringify(legacyData()))).toEqual({ ok: true, data: migrated })
+    const legacy = legacyData()
+    const migrated = migrateV3(legacy)!
+    expect(parseItemRadarImport(JSON.stringify(legacy))).toEqual({ ok: true, data: migrated })
     expect(parseItemRadarImport(JSON.stringify(migrated))).toEqual({ ok: true, data: migrated })
     expect(parseItemRadarImport('{broken')).toEqual({ ok: false, reason: 'json' })
     expect(parseItemRadarImport(JSON.stringify({ schemaVersion: 4 }))).toEqual({ ok: false, reason: 'schema' })
+    expect(parseItemRadarImport(encodeBackupCode(migrated))).toEqual({ ok: true, data: migrated })
   })
 
   it('requires currency only when an item has an amount and preserves useful decimals', () => {

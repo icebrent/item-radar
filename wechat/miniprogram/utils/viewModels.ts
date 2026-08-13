@@ -1,13 +1,14 @@
-import { lifecycleIconText, lifecycleTypes, ruleSummary } from '../models/lifecycle'
+import { lifecycleIconName, lifecycleIconPath, lifecycleTypes, ruleSummary } from '../models/lifecycle'
 import type { AppData, EventType, Item, ItemEvent, ItemStatus, LifecycleType } from '../models/types'
 import { formatDate, formatMoney } from './date'
 import { eventLabel, sortEventsByBusinessDateDesc } from './events'
 import { actionableStatuses, averageCost, getItemStatuses, heldDays, lifecycleAnalysis, mainStatus, severityLabel } from './status'
+import { buildLifecycleTrend } from './trendData'
 
 export interface ItemRow { id: string; name: string; lifecycleLabel: string; lifecycleIcon: string; statusTitle: string; statusReason: string; severity: string; severityLabel: string }
 export const toItemRow = (item: Item, data: AppData): ItemRow => {
   const status = mainStatus(item, data.events, 'list')
-  return { id: item.id, name: item.name, lifecycleLabel: lifecycleTypes[item.lifecycleType].name, lifecycleIcon: lifecycleIconText[item.lifecycleType], statusTitle: status?.title ?? '状态正常', statusReason: status?.reason ?? '提醒设置和记录已保存', severity: status?.severity ?? 'normal', severityLabel: status ? severityLabel[status.severity] : '正常' }
+  return { id: item.id, name: item.name, lifecycleLabel: lifecycleTypes[item.lifecycleType].name, lifecycleIcon: lifecycleIconPath[item.lifecycleType], statusTitle: status?.title ?? '状态正常', statusReason: status?.reason ?? '提醒设置和记录已保存', severity: status?.severity ?? 'normal', severityLabel: status ? severityLabel[status.severity] : '正常' }
 }
 
 export interface EventRow {
@@ -49,7 +50,7 @@ export const toEventRow = (event: ItemEvent, data: AppData): EventRow => {
 export const recentEvents = (data: AppData, limit = 3) => [...data.events].sort(sortEventsByBusinessDateDesc).slice(0, limit).map(event => toEventRow(event, data))
 
 export interface RadarRow extends ItemStatus { itemName: string; lifecycleIcon: string; severityLabel: string }
-export const radarRows = (data: AppData): RadarRow[] => data.items.flatMap(item => actionableStatuses(item, data.events, 'radar').map(status => ({ ...status, itemName: item.name, lifecycleIcon: lifecycleIconText[item.lifecycleType], severityLabel: severityLabel[status.severity] })))
+export const radarRows = (data: AppData): RadarRow[] => data.items.flatMap(item => actionableStatuses(item, data.events, 'radar').map(status => ({ ...status, itemName: item.name, lifecycleIcon: lifecycleIconPath[item.lifecycleType], severityLabel: severityLabel[status.severity] })))
 export const lifecycleOptions = (['consumable', 'recurringActivity', 'durable', 'renewal'] as LifecycleType[]).map(value => ({ value, label: lifecycleTypes[value].name }))
 
 interface DetailRow { label: string; value: string }
@@ -99,35 +100,21 @@ function statisticsRows(item: Item, data: AppData): DetailRow[] {
   return rows
 }
 
-function trendText(item: Item, data: AppData) {
-  const analysis = lifecycleAnalysis(item, data.events)
-  if (item.lifecycleType === 'consumable' || item.lifecycleType === 'recurringActivity') {
-    const latest = analysis.latestInterval === undefined ? '最近间隔：记录还不够' : `最近间隔：${analysis.latestInterval} 天`
-    const average = analysis.averageInterval === undefined ? '平均间隔：记录还不够' : `平均间隔：${analysis.averageInterval} 天`
-    return `${latest} · ${average} · 当前规则：${ruleSummary(item.rules)}`
-  }
-  if (item.lifecycleType === 'renewal') {
-    const latest = moneyOr(analysis.latestCost, item.currency, '还没有费用记录')
-    const average = moneyOr(analysis.averageCost, item.currency, '还没有费用记录')
-    return `最近一次续期费用：${latest} · 平均续期费用：${average} · 当前规则：${ruleSummary(item.rules)}`
-  }
-  const mode = item.rules.kind === 'durable' ? item.rules.valueMode : 'ownershipDays'
-  const cost = moneyOr(averageCost(item, mode, data.events), item.currency, '记录还不够')
-  return mode === 'usageCount' ? `累计使用：${analysis.usageCount} 次 · 平均每次使用成本：${cost} · 当前规则：${ruleSummary(item.rules)}` : `${item.purchaseDate ? `已持有：${heldDays(item)} 天` : '还没有购买日期'} · 平均每天成本：${cost} · 当前规则：${ruleSummary(item.rules)}`
-}
-
 export function detailView(item: Item, data: AppData) {
+  const trend = buildLifecycleTrend(item, data.events)
   return {
     id: item.id,
     name: item.name,
     lifecycleLabel: lifecycleTypes[item.lifecycleType].name,
-    lifecycleIcon: lifecycleIconText[item.lifecycleType],
+    lifecycleIcon: lifecycleIconPath[item.lifecycleType],
+    lifecycleIconName: lifecycleIconName[item.lifecycleType],
+    currency: item.currency,
     ruleSummary: ruleSummary(item.rules),
     informationRows: informationRows(item),
     statisticsRows: statisticsRows(item, data),
     statuses: getItemStatuses(item, data.events).map(status => ({ ...status, severityLabel: severityLabel[status.severity] })),
     events: [...data.events].filter(event => event.itemId === item.id).sort(sortEventsByBusinessDateDesc).map(event => toEventRow(event, data)),
-    trend: trendText(item, data),
+    trend,
   }
 }
 
