@@ -15,6 +15,7 @@
 
 1. `item-radar-app` 是 canonical implementation reference，主要用于视觉语言、页面结构和常规移动端交互。
 2. `time-radar-app` 补充时间可视化、Quick Add、Bottom Sheet、复杂 pointer/selection 和 ICS 集成经验。
+3. `garden-radar-app` 是新的 implementation evidence，可通过已经验证的领域实现反向升级系列规范，但不取代 Item Radar 的 canonical reference 地位。
 
 Reference code 是证据，不是规范本身。实现中出现的颜色值、动画时长、页面数量或组件 API，只有在本文明确标记后才具有相应约束力。
 
@@ -30,6 +31,14 @@ Reference code 是证据，不是规范本身。实现中出现的颜色值、�
 - **MUST**：同一 primitive 在不同 Radar App 中应具有相同的基础行为和用户预期，即使内部代码不共享。
 - **SHOULD**：界面保持安静、紧凑、数据优先；强调色用于导航、主动作和状态线索，不用于大面积装饰。
 - **SHOULD**：桌面端延续移动端信息架构，可增加宽度、列数或侧边导航，但不应变成另一套产品。
+
+### 2.2 Web App identity
+
+- **SHOULD**：每个 Radar Web App 提供与自身产品身份一致的 favicon 或 app icon；图形应在浏览器标签页等小尺寸场景中仍清楚可辨。
+- **SHOULD**：HTML `<title>`、description 和 `theme-color` 与产品名称、用途和主要视觉身份一致。
+- **OPTIONAL**：根据安装、离线使用或产品分发需求提供 Web App Manifest、service worker、离线缓存、安装提示和更新机制。
+
+完整 PWA 能力不是 Radar Series 的准入条件。Garden Radar 的 manifest 与 PWA 实现是产品能力证据，不自动成为其他 Radar App 的 **MUST**。
 
 ## 3. Visual System
 
@@ -90,6 +99,25 @@ Reference code 是证据，不是规范本身。实现中出现的颜色值、�
 - **SHOULD**：多列表单在窄屏堆叠，但紧密关联且仍可读的短字段可以保持双列。
 - **OPTIONAL**：更宽桌面可使用领域特有的多栏或时间轴布局。
 
+### 3.7 Radar home header patterns
+
+Radar 首页允许根据 Header 是否承载领域交互，在以下系列类型中选择。系列统一的是信息层级、typography、spacing、accessibility 和 primitive behavior，而不是所有 Header 的背景、DOM 或文案。
+
+#### Summary Header
+
+- **SHOULD**：当 Header 主要承担页面身份、当前重点、状态数量和简短解释，且不承载复杂交互时，优先使用 Summary Header。
+- **SHOULD**：使用较轻的 surface、清楚边框以及低强度或无明显阴影；accent 主要用于 eyebrow、状态线索、边框或克制的品牌提示，而不是整块高饱和背景。
+- **SHOULD**：保持“系列或产品 identity → 页面任务标题 → attention count → 简短解释”的清晰层级；具体组合、文案和紧凑程度由产品内容决定。
+- **OPTIONAL**：Garden Radar、Item Radar 及其他以状态摘要进入内容的普通 Radar 首页可以采用这一类型。
+
+#### Functional Hero
+
+- **SHOULD**：当 Header 本身承载重要领域控制、模式切换、图例或与主可视化紧密结合的交互时，可以使用 Functional Hero。
+- **OPTIONAL**：Functional Hero 可以使用更强的 accent surface 或 hero treatment，但必须维持清晰对比、可读性和可访问交互。
+- **DOMAIN-SPECIFIC**：日/周模式、图例展开、时间范围或其他领域控制的内容与状态逻辑。
+
+Time Radar 的日/周模式和图例属于 Functional Hero 的合理证据，不要求为了表面统一改为 Summary Header；Garden Radar 的轻量首页 Header 则是 Summary Header 的实现证据。任何具体渐变、颜色、radius、像素尺寸或 DOM 层级仍是 implementation detail。
+
 ## 4. Motion System
 
 ### 4.1 General principles
@@ -133,7 +161,17 @@ Reference code 是证据，不是规范本身。实现中出现的颜色值、�
 
 这里的 scroll reset 只作用于页面级主滚动容器，不得顺带重置领域内部的 scroll、zoom、selection 或 viewport。Time Radar 的横向时间轴位置、时间尺度和 selection 等属于 **DOMAIN-SPECIFIC** 状态；除非对应领域规则明确要求，否则一级页面切换回顶不能改变这些状态。
 
-### 5.2 Detail and back behavior
+### 5.2 Desktop rail and brand
+
+- **SHOULD**：Desktop rail 提供明确的 App identity / Brand area，并在视觉与语义层级上和 primary navigation 分离。
+- **OPTIONAL**：Brand area 可以包含与产品身份一致的 App icon 与 product name；除非产品已有明确导航需求，否则它不需要成为可点击目的地。
+- **SHOULD**：Desktop primary navigation 从 Brand 下方靠顶部开始向下排列，而不是默认在整个 viewport 内整体垂直居中；剩余空间留在导航之后。
+- **MUST**：从 Bottom Navigation 转换为 desktop rail 时，primary navigation 的目的地、顺序、active state、`aria-current` 和 Add action 语义保持不变。
+- **SHOULD**：移动端继续使用 Bottom Navigation 时不复制 desktop Brand，也不因此在页面顶部增加无任务价值的固定占位；只有明确的移动端产品身份或导航需求才应偏离。
+
+Brand 高度、rail 宽度、Brand 与导航间距、断点和内部 padding 属于 reference range 或 implementation detail。Garden Radar 当前使用的具体像素值不构成单一硬编码规范。
+
+### 5.3 Detail and back behavior
 
 - **MUST**：详情返回应回到用户进入详情时的来源一级页面，而不是固定跳到某个列表。
 - **MUST**：返回后恢复来源页与任务相关的筛选、分段选择和展开上下文。
@@ -141,7 +179,7 @@ Reference code 是证据，不是规范本身。实现中出现的颜色值、�
 - **SHOULD**：进入一个新的详情对象时从详情顶部开始。
 - **OPTIONAL**：把页面与详情状态映射到 URL/browser history。即使不使用路由库，也必须提供等价、可预测的应用内返回。
 
-### 5.3 State retention
+### 5.4 State retention
 
 - **SHOULD**：短期 UI 状态在“列表 → 详情 → 返回”任务链中保留。
 - **SHOULD**：切换到无关一级页面后，临时展开状态可以重置；搜索或筛选是否跨 tab 保留由任务成本决定。
@@ -353,8 +391,9 @@ Time Radar 的 Quick Add Sheet 是短日期事件输入的合理 reference，不
 | Dialog API 和内容能力不同 | **MUST** | 可访问性、取消/确认、danger 语义和 focus 行为必须一致；内部 API 可不同。 |
 | 两边导入流程使用 native `confirm()` | **MUST violation candidate** | 覆盖型导入应使用系列 Dialog；留待 Conformance Pass。 |
 | Drawer/Dialog/Toast/card 动画数值不同 | **SHOULD** | 统一节奏范围和方向；当前证据不足以把单一毫秒值设为 MUST。 |
-| Time 一级切换显式滚到顶部，Item 未处理 | **MUST** | 不同一级目的地切换后必须到顶部；Item 留待 Conformance Pass。 |
-| Item 详情返回固定到 Items | **MUST violation candidate** | 应返回来源页并恢复任务上下文；留待 Conformance Pass。 |
+| Garden desktop rail 有独立 Brand，旧 Item rail 只有导航 | **SHOULD** | 提升 App identity 与 navigation 分层方向；具体高度、宽度和间距仍是实现细节。 |
+| Garden 使用 Summary Header，Time 使用 Functional Hero | **SHOULD + DOMAIN-SPECIFIC** | 根据 Header 是否承担领域控制选择类型；不统一为相同背景或 DOM。 |
+| Garden 提供完整 PWA，Item/Time 仅有基础 Web identity | **OPTIONAL + SHOULD** | 基础 favicon 和 metadata 应与产品一致；完整 PWA 由产品需求决定。 |
 | Time timeline selection、Item lifecycle card 展开 | **DOMAIN-SPECIFIC** | 共同遵守可访问的 expandable/selection 基础契约，不统一内容行为。 |
 
 ### Unresolved decisions
@@ -366,6 +405,7 @@ Time Radar 的 Quick Add Sheet 是短日期事件输入的合理 reference，不
 - Dialog 与 Toast 的单一精确 duration/easing token；当前只定义推荐范围。
 - 搜索、筛选和展开状态跨一级 tab 的保留时长。
 - 系列是否需要统一的 desktop rail breakpoint，而不是各 App 自行选择合理断点。
+- desktop Brand 的参考尺寸范围是否需要在更多 App 验证后收窄。
 
 ## 11. Conformance Candidates
 
@@ -375,9 +415,6 @@ Time Radar 的 Quick Add Sheet 是短日期事件输入的合理 reference，不
 
 - 两个 App 的覆盖型 JSON 导入仍使用 native `confirm()`，且当前确认发生在完整解析/schema 验证之前；应改为“读取与验证 → 系列 Dialog 确认 → 原子覆盖”。
 - 两个 App 的 Dialog/Sheet 尚未完整实现 focus trap、初始焦点、Escape、body scroll lock 和关闭后 focus restore。
-- Item Radar 切换一级 Bottom Navigation 页面时未统一回到顶部。
-- Item Radar 的 Bottom Navigation 有可见 active 状态，但尚未提供 `aria-current="page"`。
-- Item Radar 详情返回固定进入 Items，未记录来源页，也未恢复来源滚动位置。
 - 两边的部分表单校验会显示错误，但尚未统一把焦点或视线引导到首个无效字段。
 
 ### Medium priority
@@ -404,6 +441,9 @@ Time Radar 的 Quick Add Sheet 是短日期事件输入的合理 reference，不
 - [ ] 320px 窄屏无非领域所需横向溢出。
 - [ ] 固定导航、Toast、Sheet 和内容均正确处理 safe area。
 - [ ] Bottom Navigation 的 active、回顶和一级层级符合规范。
+- [ ] Desktop rail 的 Brand 与 primary navigation 层级清楚，导航从 Brand 下方向下排列；移动端不复制 desktop Brand。
+- [ ] Radar 首页根据职责合理选择 Summary Header 或 Functional Hero，并符合共同信息层级与可访问性要求。
+- [ ] favicon、`<title>`、description 和 `theme-color` 与当前产品身份一致；若实现 PWA，再独立检查 manifest、离线与更新能力。
 - [ ] 详情返回恢复来源、筛选和滚动上下文。
 - [ ] Button、IconButton、Dialog、Sheet、Toast、EmptyState、Form 和 expandable card 满足 visual/behavior contract。
 - [ ] 所有 modal overlay（例如 Dialog、Drawer、Bottom Sheet）满足初始焦点、focus containment/trap、Escape、body scroll lock 和关闭后的 focus restore 契约；Toast 等非 modal overlay 按各自 primitive contract 检查。
@@ -419,11 +459,12 @@ Time Radar 的 Quick Add Sheet 是短日期事件输入的合理 reference，不
 1. 先完整阅读 `RADAR_SERIES.md`，把 **MUST / SHOULD / OPTIONAL / DOMAIN-SPECIFIC** 转成实现清单。
 2. 以 Item Radar 为 canonical implementation reference，理解系列视觉层级、移动端页面结构和常规交互。
 3. 涉及复杂时间可视化、pointer/selection 或 Sheet 类快速输入时，再参考 Time Radar。
-4. 不从空白 React/Vite 项目重新设计一套与 Radar 系列无关的视觉语言；应从本文的 role、布局和 primitive contract 开始。
-5. 不复制 Item Radar 或 Time Radar 的领域逻辑、数据 schema、计算模型或集成代码。
-6. 不因为 reference code 中存在某个数值、prop、页面数量或历史行为，就自动把它视为系列硬约束。
-7. 遇到偏离 **SHOULD** 的领域理由时，使用下方轻量格式记录原因和替代行为。
-8. 实现完成后依据本文 checklist 进行独立 conformance review，并把结果分成 **MUST** 修复项、已记录的 **SHOULD** deviation 和后续优化。
+4. 涉及 desktop Brand、轻量 Summary Header 或 Web App identity 时，可以把 Garden Radar 作为补充证据，但不机械复制其具体尺寸、颜色、DOM 或 PWA 范围。
+5. 不从空白 React/Vite 项目重新设计一套与 Radar 系列无关的视觉语言；应从本文的 role、布局和 primitive contract 开始。
+6. 不复制 Item Radar、Time Radar 或 Garden Radar 的领域逻辑、数据 schema、计算模型或集成代码。
+7. 不因为 reference code 中存在某个数值、prop、页面数量或历史行为，就自动把它视为系列硬约束。
+8. 遇到偏离 **SHOULD** 的领域理由时，使用下方轻量格式记录原因和替代行为。
+9. 实现完成后依据本文 checklist 进行独立 conformance review，并把结果分成 **MUST** 修复项、已记录的 **SHOULD** deviation 和后续优化。
 
 只在偏离 **SHOULD** 时使用以下记录：
 
