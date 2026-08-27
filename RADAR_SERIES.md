@@ -205,6 +205,7 @@ Time Radar 的日/周模式和图例属于 Functional Hero 的合理证据，不
 - **SHOULD + Series Default**：Brand block height 为 `92px`；glyph 为 `24px`；icon frame 为 `40×40px`、radius `12px`，使用当前 App 的 `accent-soft`，glyph 使用对应 `accent` 或 `accent-strong` role。
 - **SHOULD + Series Default**：Brand internal vertical gap 为 `7px`；Brand 到 primary navigation 为 `14px`。
 - **SHOULD + Series Default**：product name 为 `13px / 700 / 1.2`，使用 `text-primary` role。
+- **SHOULD**：英文 Radar product identity 作为 primary product name；本地名称如存在，作为清楚可读但更弱的 optional secondary identity，使用 `text-muted` role，且不增加 Brand block 总高度。
 - **SHOULD + Series Default**：App 显示 Brand icon 时使用统一 soft accent frame；裸 glyph 不再是普通默认 presentation。
 - **CONTENT DIFFERENCE**：具体 glyph、product name 和 secondary identity 文案由 App 身份决定；secondary identity 是否存在及其长度不改变上述 shared presentation。
 

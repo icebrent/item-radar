@@ -44,7 +44,7 @@ export function LifecycleTrendChart({ item, events }: LifecycleTrendChartProps) 
           <YAxis axisLine={false} tickLine={false} width={70} tick={{ fill: 'var(--muted)', fontSize: 10 }} tickFormatter={value => formatTrendAxisValue(trend.kind, Number(value), item.currency)} />
           <Tooltip content={props => <TrendTooltip {...props} currency={item.currency} kind={trend.kind} />} cursor={{ stroke: 'var(--line)', strokeWidth: 1 }} />
           {trend.referenceDays !== undefined && <ReferenceLine y={trend.referenceDays} stroke="var(--muted)" strokeDasharray="4 5" strokeOpacity={0.55} />}
-          <Line type="monotone" dataKey="value" name={valueName} stroke="var(--green)" strokeWidth={2} dot={{ r: 3, fill: 'var(--surface)', strokeWidth: 2 }} activeDot={{ r: 5 }} isAnimationActive={false} />
+          <Line type="monotone" dataKey="value" name={valueName} stroke="var(--accent)" strokeWidth={2} dot={{ r: 3, fill: 'var(--surface)', strokeWidth: 2 }} activeDot={{ r: 5 }} isAnimationActive={false} />
         </LineChart>
       </ResponsiveContainer>
     </div>
