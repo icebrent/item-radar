@@ -163,9 +163,14 @@ Time Radar 的日/周模式和图例属于 Functional Hero 的合理证据，不
 | `--radar-brand-glyph-size` | `24px` | Brand 主 glyph 尺寸 |
 | `--radar-brand-icon-frame-size` | `40px` | Brand icon frame 的 width 与 height |
 | `--radar-brand-icon-frame-radius` | `12px` | Brand icon frame radius |
+| `--radar-brand-icon-frame-border` | `none` | Brand icon frame 默认不增加额外 border；需要增强特殊背景对比时记录 deviation |
 | `--radar-brand-internal-gap` | `7px` | Brand icon/identity 内容之间的默认垂直距离 |
 | `--radar-brand-nav-gap` | `14px` | Brand 与第一项 primary navigation 之间的距离 |
 | `--radar-brand-product-name-size` | `13px` | Brand product name 字号 |
+| `--radar-brand-product-name-weight` | `700` | Brand primary product identity 字重 |
+| `--radar-brand-product-name-line-height` | `1.2` | Brand primary product identity 行高 |
+| `--radar-brand-product-name-letter-spacing` | `.03em` | 英文 Radar primary product identity 字距 |
+| `--radar-brand-divider` | `none` | Desktop Brand block 默认不增加 bottom border、divider 或 separator line |
 | `--radar-nav-item-height` | `64px` | Desktop primary navigation item 基础高度 |
 | `--radar-nav-glyph-size` | `22px` | 常规 primary navigation glyph 尺寸 |
 | `--radar-nav-label-size` | `11px` | Primary navigation 可见标签字号 |
@@ -193,6 +198,8 @@ Time Radar 的日/周模式和图例属于 Functional Hero 的合理证据，不
 | `--radar-empty-icon-frame-radius` | `14px` | EmptyState icon frame radius |
 | `--radar-empty-title-size` | `17px` | EmptyState title 字号 |
 | `--radar-section-title-size` | `17px` | Section Heading h2 字号 |
+| `--radar-section-heading-min-height` | `30px` | Section Heading row 的基础 min-height |
+| `--radar-section-heading-internal-gap` | `12px` | Section Heading row 内标题、badge 等内容之间的 horizontal gap |
 | `--radar-section-content-gap` | `10px` | Section Heading 到所属内容的距离 |
 | `--radar-button-min-height` | `42px` | 常规 Series Button min-height |
 | `--radar-button-padding-x` | `15px` | Series Button horizontal padding |
@@ -202,11 +209,12 @@ Time Radar 的日/周模式和图例属于 Functional Hero 的合理证据，不
 
 #### Desktop Brand
 
-- **SHOULD + Series Default**：Brand block height 为 `92px`；glyph 为 `24px`；icon frame 为 `40×40px`、radius `12px`，使用当前 App 的 `accent-soft`，glyph 使用对应 `accent` 或 `accent-strong` role。
+- **SHOULD + Series Default**：Brand block height 为 `92px`；glyph 为 `24px`；icon frame 为 `40×40px`、radius `12px`，使用当前 App 的 `accent-soft`，glyph 使用对应 `accent` 或 `accent-strong` role，默认 `border: none`。soft accent surface 已经建立 Brand frame 层级；只有特殊 shell 背景导致对比不足时才能增加 border，并按第 1.1 节记录 deviation。
 - **SHOULD + Series Default**：Brand internal vertical gap 为 `7px`；Brand 到 primary navigation 为 `14px`。
-- **SHOULD + Series Default**：product name 为 `13px / 700 / 1.2`，使用 `text-primary` role。
-- **SHOULD**：英文 Radar product identity 作为 primary product name；本地名称如存在，作为清楚可读但更弱的 optional secondary identity，使用 `text-muted` role，且不增加 Brand block 总高度。
+- **SHOULD + Series Default**：英文 Radar primary product identity 为 `13px / 700 / 1.2`，letter-spacing 为 `.03em`，使用 `text-primary` role。Product name 内容可以不同，但不同 Radar 不得自行选择 normal 或其他 spaced-uppercase presentation；真实约束需要不同 typography 时按第 1.1 节记录 deviation。
+- **SHOULD**：英文 Radar product identity 作为 primary product name；本地名称如存在，作为清楚可读但更弱的 optional secondary identity，使用 `text-muted` role，且不增加 Brand block 总高度。Optional secondary localized identity 不使用上述 primary identity typography。
 - **SHOULD + Series Default**：App 显示 Brand icon 时使用统一 soft accent frame；裸 glyph 不再是普通默认 presentation。
+- **SHOULD + Series Default**：Desktop Brand block 不增加 bottom border、divider 或 separator line。Brand block、icon frame、typography 与 `14px` Brand-to-navigation gap 已构成默认层级；特殊 shell 背景确实需要额外分隔时按第 1.1 节记录 deviation。
 - **CONTENT DIFFERENCE**：具体 glyph、product name 和 secondary identity 文案由 App 身份决定；secondary identity 是否存在及其长度不改变上述 shared presentation。
 
 #### Summary Header and Attention Count
@@ -238,7 +246,7 @@ Series Default 不产生固定 Header 高度或统一 `min-height`。相同 typo
 
 #### Section Heading
 
-- **SHOULD + Series Default**：h2 为 `17px / 700`，letter-spacing 为 `-.015em`；heading 到所属 content 为 `10px`。
+- **SHOULD + Series Default**：heading row 使用 `30px` min-height 与 `12px` internal horizontal gap；h2 为 `17px / 700`，letter-spacing 为 `-.015em`；heading 到所属 content 为 `10px`。这些值统一基础 geometry，不要求所有 Section Heading 使用完全相同的内容。
 - **SHOULD + Series Default**：count badge 沿用统一 token：`25px` height、`25px` min-width、`0 7px` padding、`20px` radius、`12px` type、neutral-soft surface 与 muted text role。
 
 #### Series Button
