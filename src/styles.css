@@ -318,8 +318,8 @@ dd { margin: 0; color: #333f38; font-weight: 600; font-size: 13px; overflow-wrap
   .app-shell { padding-bottom: 0; padding-left: var(--radar-rail-width); }
   .app-main { min-height: 100vh; }
   .app-rail { position: fixed; z-index: 20; inset: 0 auto 0 0; width: var(--radar-rail-width); padding: 0 8px 20px max(8px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: var(--radar-brand-nav-gap); background: rgba(255,255,255,.96); border-right: 1px solid var(--line); backdrop-filter: blur(16px); }
-  .app-brand { height: var(--radar-brand-height); flex: none; padding-top: env(safe-area-inset-top); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; border-bottom: 1px solid #edf0ee; text-align: center; }
-  .app-brand__icon { width: var(--radar-brand-icon-surface-size); height: var(--radar-brand-icon-surface-size); display: grid; place-items: center; color: var(--accent-strong); border: 1px solid #dfc7a7; border-radius: 12px; background: var(--accent-soft); }
+  .app-brand { height: var(--radar-brand-height); flex: none; padding-top: env(safe-area-inset-top); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; text-align: center; }
+  .app-brand__icon { width: var(--radar-brand-icon-surface-size); height: var(--radar-brand-icon-surface-size); display: grid; place-items: center; color: var(--accent-strong); border: none; border-radius: 12px; background: var(--accent-soft); }
   .app-brand__text { display: grid; gap: 2px; }
   .app-brand__text strong { color: var(--ink); font-size: 13px; font-weight: 700; line-height: 1.2; letter-spacing: .03em; white-space: nowrap; }
   .app-brand__text small { color: var(--muted); font-size: 10px; font-weight: 500; line-height: 1.2; }
