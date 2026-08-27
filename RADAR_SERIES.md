@@ -10,6 +10,7 @@
 - **SHOULD**：默认应遵守；只有明确的领域或可用性理由才能偏离，并应记录原因。
 - **OPTIONAL**：系列认可的公共能力，但不是每个 App 都必须提供。
 - **DOMAIN-SPECIFIC**：由具体产品领域决定，不得为统一而强制复制或合并。
+- **CONTENT DIFFERENCE**：具体数据、glyph、label、CTA 是否存在及文案长度可以不同，但不授权改变同一种 primitive 的 Series Default presentation。
 
 实现参考优先级：
 
@@ -21,10 +22,10 @@ Reference code 是证据，不是规范本身。实现中出现的颜色值、�
 
 ### 1.1 Series Default 与偏离记录
 
-Radar Series 对同一种公共 primitive 使用 **Series Default Scale**：同一种 primitive 默认使用完全相同的基础尺寸；内容长度、换行、safe area 和用户字体缩放可以自然改变最终 rendered size，但不同 App 不应因为实现习惯自行选择另一套字号、padding、rail width 或 navigation height。
+Radar Series 对同一种公共 primitive 使用 **Series Default**：**Same primitive, same default presentation.** 同一种 primitive 默认使用完全相同的 typography、icon frame、weight、line-height、padding、spacing 与 active presentation；内容长度、换行、safe area 和用户字体缩放可以自然改变最终 rendered size，但不同 App 不应因为实现习惯自行选择另一套 presentation。
 
-- **SHOULD**：公共 Shell、Page geometry 与 Summary Header primitive 使用本文定义的 Series Default。
-- **SHOULD**：确有领域、可访问性或真实布局约束时可以偏离默认值，但必须记录具体 token、默认值、实际值、原因与影响范围。
+- **SHOULD**：公共 Shell、Page geometry、Brand、Summary Header、Attention Count、EmptyState、Primary Navigation、Section Heading 与 Series Button 使用本文定义的 Series Default。
+- **SHOULD**：只有真实的内容约束、accessibility、safe-area 或 domain-specific behavior 才能偏离默认值，并且必须记录具体 token、默认值、实际值、原因与影响范围。
 - **MUST**：用户字体缩放、浏览器 text scaling、safe area 与其他可访问性需求优先于固定视觉尺寸；不得为了维持默认像素值破坏内容可读性或可操作性。
 - **MUST**：不得把“更好看”、实现方便或某个参考 App 当前恰好如此作为偏离理由。
 
@@ -70,9 +71,17 @@ Series Default 的目的不是像素洁癖，也不要求共享实现；它用�
 - **MUST**：正文、标签、辅助文字和标题必须通过字号、字重与颜色共同建立层级，不能只靠颜色区分。
 - **MUST**：表单控件在移动端的有效字号不得低于 `16px`，避免浏览器自动缩放并保证可读性。
 - **SHOULD**：页面主标题使用清楚的一级标题尺度、紧凑行高和轻微负字距；Summary Header 的标题使用第 3.8 节定义的 Series Default。尚未定义独立 primitive token 的领域标题，当前参考约为 `27–30px`；卡片标题约 `14–18px`；正文约 `13–14px`；辅助信息约 `10–12px`。
-- **SHOULD**：英文 eyebrow 使用小字号、较高字重与增加字距，作为系列/章节标签，而不是主要内容。
+- **SHOULD**：英文 eyebrow 作为系列/章节标签，而不是主要内容；Summary Header eyebrow 使用第 3.8 节定义的精确 Series Default。
 
-当前 reference value：`Inter, "Noto Sans SC", system-ui, sans-serif`。字体名称和每一级精确像素值属于参考实现，不是独立的 **MUST**。
+Item Radar 当前使用 `Inter, "Noto Sans SC", system-ui, sans-serif`，Garden Radar 当前在 `system-ui` 前额外包含 `"Microsoft YaHei"`；这种 fallback 差异会使相同 typography token 产生不同实测结果。
+
+- **SHOULD + Series Default**：Web Radar 使用以下 canonical font stack：
+
+```css
+font-family: Inter, "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif;
+```
+
+该顺序优先使用系列首选字体，在首选字体不可用时继续使用当前平台的系统 UI 与中文字体，不要求下载缺失字体，也不覆盖用户字体缩放或浏览器可访问性设置。非 Web 运行环境应采用语义等价的平台无衬线栈；真实平台约束需要不同栈时按第 1.1 节记录 deviation。
 
 ### 3.2 Color roles
 
@@ -128,9 +137,9 @@ Radar 首页允许根据 Header 是否承载领域交互，在以下系列类型
 #### Summary Header
 
 - **SHOULD**：当 Header 主要承担页面身份、当前重点、状态数量和简短解释，且不承载复杂交互时，优先使用 Summary Header。
-- **SHOULD**：使用较轻的 surface、清楚边框以及低强度或无明显阴影；accent 主要用于 eyebrow、状态线索、边框或克制的品牌提示，而不是整块高饱和背景。
-- **SHOULD**：保持“系列或产品 identity → 页面任务标题 → attention count → 简短解释”的清晰层级；具体组合、文案和紧凑程度由产品内容决定。
-- **SHOULD**：默认视觉权重保持 `title > attention count > description`。Attention count 可以 inline，也可以使用 boxed presentation，但字号、面积、背景、对比度与字重叠加后的综合权重不应达到或超过 h1。
+- **SHOULD**：使用第 3.8 节定义的 light surface、`1px` border、`17px` radius 与低强度阴影；accent 主要用于 eyebrow、状态线索或克制的品牌提示，不使用高饱和大面积 accent。
+- **SHOULD**：保持“系列或产品 identity → 页面任务标题 → attention count → 简短解释”的清晰层级；具体文案、内容是否存在和自然换行属于内容差异，typography 与 spacing 使用第 3.8 节的 Series Default。
+- **SHOULD**：默认视觉权重保持 `title > attention count > description`。普通 Summary Header 使用 inline Attention Count；boxed status presentation 只用于真实的特殊领域约束，并按第 1.1 节记录 deviation。
 - **SHOULD**：Summary Header 使用第 3.8 节定义的 typography、padding、internal spacing 与 block gap Series Default。
 - **OPTIONAL**：Garden Radar、Item Radar 及其他以状态摘要进入内容的普通 Radar 首页可以采用这一类型。
 
@@ -140,11 +149,11 @@ Radar 首页允许根据 Header 是否承载领域交互，在以下系列类型
 - **OPTIONAL**：Functional Hero 可以使用更强的 accent surface 或 hero treatment，但必须维持清晰对比、可读性和可访问交互。
 - **DOMAIN-SPECIFIC**：日/周模式、图例展开、时间范围或其他领域控制的内容与状态逻辑。
 
-Time Radar 的日/周模式和图例属于 Functional Hero 的合理证据，不要求为了表面统一改为 Summary Header；Garden Radar 的轻量首页 Header 则是 Summary Header 的实现证据。除第 3.8 节明确列出的 Series Default 外，具体渐变、颜色、radius 或 DOM 层级仍是 implementation detail。
+Time Radar 的日/周模式和图例属于 Functional Hero 的合理证据，不要求为了表面统一改为 Summary Header；Garden Radar 的轻量首页 Header 则是 Summary Header 的实现证据。Functional Hero 的领域控制、具体渐变或 DOM 层级仍是 implementation detail；Summary Header 的默认 surface、radius、typography 与 spacing 则由第 3.8 节统一。
 
-### 3.8 Series Default Scale
+### 3.8 Shared Primitive Series Defaults
 
-以下值是 Radar Series 公共 primitive 的默认基础尺度，不是可由每个 App 自由选择上下边界的 reference range。实现不要求真的声明同名 CSS custom properties，但对应 primitive **SHOULD** 使用相同默认值。只有第 1.1 节定义的明确理由才能偏离，并应留下 deviation record。
+以下值是 Radar Series 公共 primitive 的默认 presentation，不是可由每个 App 自由选择上下边界的 reference range。实现不要求真的声明同名 CSS custom properties，但对应 primitive **SHOULD** 使用相同默认值。只有内容约束、accessibility、safe-area 或 domain-specific behavior 等第 1.1 节允许的真实理由才能偏离，并应留下 deviation record；视觉偏好和实现方便不是偏离理由。
 
 | Conceptual token | Series Default | Scope and behavior |
 | --- | ---: | --- |
@@ -152,11 +161,15 @@ Time Radar 的日/周模式和图例属于 Functional Hero 的合理证据，不
 | `--radar-rail-width` | `92px` | Desktop rail 宽度 |
 | `--radar-brand-height` | `92px` | Desktop Brand block 基础高度；不规定内部 DOM |
 | `--radar-brand-glyph-size` | `24px` | Brand 主 glyph 尺寸 |
-| `--radar-brand-icon-surface-size` | `40px` | 仅在实现选择 icon surface 时使用；icon surface 本身仍为 **OPTIONAL** |
+| `--radar-brand-icon-frame-size` | `40px` | Brand icon frame 的 width 与 height |
+| `--radar-brand-icon-frame-radius` | `12px` | Brand icon frame radius |
+| `--radar-brand-internal-gap` | `7px` | Brand icon/identity 内容之间的默认垂直距离 |
 | `--radar-brand-nav-gap` | `14px` | Brand 与第一项 primary navigation 之间的距离 |
+| `--radar-brand-product-name-size` | `13px` | Brand product name 字号 |
 | `--radar-nav-item-height` | `64px` | Desktop primary navigation item 基础高度 |
 | `--radar-nav-glyph-size` | `22px` | 常规 primary navigation glyph 尺寸 |
 | `--radar-nav-label-size` | `11px` | Primary navigation 可见标签字号 |
+| `--radar-nav-icon-label-gap` | `3px` | Primary navigation icon 到 label 的距离 |
 | `--radar-content-max-width` | `960px` | 常规主内容 max-width，不是固定 width |
 | `--radar-page-top-desktop` | `40px` | Desktop page top padding |
 | `--radar-page-x-desktop` | `32px` | Desktop page horizontal padding |
@@ -166,16 +179,71 @@ Time Radar 的日/周模式和图例属于 Functional Hero 的合理证据，不
 | `--radar-summary-title-desktop` | `28px` | Summary Header desktop h1 |
 | `--radar-summary-title-mobile` | `26px` | Summary Header mobile h1；不限制用户字体缩放 |
 | `--radar-summary-description` | `14px` | Summary Header explanation，语义上属于 body text 而非 auxiliary text |
+| `--radar-summary-eyebrow` | `11px` | Summary Header eyebrow 字号 |
 | `--radar-summary-count` | `22px` | Desktop/mobile 共用的 attention count 字号；分别约为 h1 的 `0.79` 与 `0.85`，保持接近 `0.82` 的统一目标 |
+| `--radar-summary-count-unit` | `10px` | Attention Count unit 字号 |
+| `--radar-summary-count-gap` | `4px` | Attention Count number 到 unit 的距离 |
 | `--radar-summary-padding-desktop` | `20px` | Summary Header desktop padding |
 | `--radar-summary-padding-mobile` | `18px` | Summary Header mobile padding |
 | `--radar-summary-identity-title-gap` | `7px` | Eyebrow/identity 到 h1 的默认距离 |
 | `--radar-summary-title-description-gap` | `7px` | h1 到 description 的默认距离 |
 | `--radar-block-gap` | `16px` | Summary Header 到其后第一个正常内容块的默认间距，不区分 Weather、section 或 EmptyState |
+| `--radar-empty-padding` | `32px 20px` | EmptyState block padding |
+| `--radar-empty-icon-frame-size` | `48px` | EmptyState icon frame 的 width 与 height |
+| `--radar-empty-icon-frame-radius` | `14px` | EmptyState icon frame radius |
+| `--radar-empty-title-size` | `17px` | EmptyState title 字号 |
+| `--radar-section-title-size` | `17px` | Section Heading h2 字号 |
+| `--radar-section-content-gap` | `10px` | Section Heading 到所属内容的距离 |
+| `--radar-button-min-height` | `42px` | 常规 Series Button min-height |
+| `--radar-button-padding-x` | `15px` | Series Button horizontal padding |
+| `--radar-button-radius` | `11px` | Series Button radius |
+| `--radar-button-gap` | `7px` | Series Button icon/text gap |
+| `--radar-button-icon-size` | `17px` | Series Button 常规 icon 尺寸 |
 
-`22px` attention count 在 desktop 与 mobile 共用一个 token，避免 count 本身随断点产生另一套尺度，同时在两种 h1 下都维持次于 title、强于 description 的层级。Presentation 可以不同，但 boxed badge 不能通过额外放大容器或对比度抵消这一层级。
+#### Desktop Brand
+
+- **SHOULD + Series Default**：Brand block height 为 `92px`；glyph 为 `24px`；icon frame 为 `40×40px`、radius `12px`，使用当前 App 的 `accent-soft`，glyph 使用对应 `accent` 或 `accent-strong` role。
+- **SHOULD + Series Default**：Brand internal vertical gap 为 `7px`；Brand 到 primary navigation 为 `14px`。
+- **SHOULD + Series Default**：product name 为 `13px / 700 / 1.2`，使用 `text-primary` role。
+- **SHOULD + Series Default**：App 显示 Brand icon 时使用统一 soft accent frame；裸 glyph 不再是普通默认 presentation。
+- **CONTENT DIFFERENCE**：具体 glyph、product name 和 secondary identity 文案由 App 身份决定；secondary identity 是否存在及其长度不改变上述 shared presentation。
+
+#### Summary Header and Attention Count
+
+- **SHOULD + Series Default**：Desktop title 为 `28px`，Mobile title 为 `26px`；title 使用 `700 / 1.12` 与 `-.035em` letter-spacing。
+- **SHOULD + Series Default**：description 为 `14px / 400 / 1.55`；eyebrow 为 `11px / 700` 与 `.15em` letter-spacing。
+- **SHOULD + Series Default**：Desktop padding 为 `20px`，Mobile padding 为 `18px`；eyebrow 到 title、title 到 description 均为 `7px`；Header 到下一正常内容块为 `16px`。
+- **SHOULD + Series Default**：surface 使用 light surface、`1px` border、`17px` radius 与 low-strength shadow，不使用高饱和大面积 accent。
+- **SHOULD + Series Default**：Attention Count 使用 inline presentation，不添加独立 border、surface 或 container padding。number 为 `22px / 700 / 1` 与 `-.03em` letter-spacing；unit 为 `10px / 400`；number 到 unit 为 `4px`。
+- **SHOULD**：视觉层级保持 `title > count > description`。特殊领域确需 boxed status presentation 时必须记录 deviation，而不是把 boxed count 视为普通 variation。
+
+`22px` Attention Count 在 desktop 与 mobile 共用一个 token，避免 count 本身随断点产生另一套尺度，同时在两种 h1 下都维持次于 title、强于 description 的层级。
 
 Series Default 不产生固定 Header 高度或统一 `min-height`。相同 typography、padding 与 internal spacing 下，文案长度和换行可以自然形成不同高度。Mobile top padding 应表达为 `max(18px, env(safe-area-inset-top))` 或等价行为；safe area 扩大最终值不构成 deviation。
+
+#### EmptyState
+
+- **SHOULD + Series Default**：使用 `1px` dashed border、`16px` radius 与 `32px 20px` padding；不设置统一固定 height 或 `min-height`，由内容自然撑开。
+- **SHOULD + Series Default**：icon frame 为 `48×48px`、radius `14px`，使用 `accent-soft`；icon glyph 为 `24px`；icon 到 title 为 `14px`。
+- **SHOULD + Series Default**：title 为 `17px / 700`；description 为 `13px / 1.6`，`max-width` 约 `440px`；title 到 description 为 `7px`，description 到 CTA 为 `16px`。
+- **CONTENT DIFFERENCE**：description、CTA 是否存在及 CTA 文案由当前空状态决定。不得为了 CTA 数量或文案长度不同强制 EmptyState 等高。
+
+#### Primary Navigation
+
+- **SHOULD + Series Default**：保持本节表格及第 5 节既有 geometry；inactive label 为 `11px / 400`，active label 为 `11px / 700`，icon 到 label 为 `3px`。
+- **SHOULD + Series Default**：Desktop active destination 使用 `accent-soft` surface、`12px` radius，以及 `accent-strong` text/icon。
+- **SHOULD + Series Default**：Mobile active destination 不增加额外 surface，使用 `accent` color 与 active weight。
+- **CONTENT DIFFERENCE / DOMAIN-SPECIFIC**：目的地数量、label、glyph 与 Add CTA 是否存在仍由产品任务决定。
+
+#### Section Heading
+
+- **SHOULD + Series Default**：h2 为 `17px / 700`，letter-spacing 为 `-.015em`；heading 到所属 content 为 `10px`。
+- **SHOULD + Series Default**：count badge 沿用统一 token：`25px` height、`25px` min-width、`0 7px` padding、`20px` radius、`12px` type、neutral-soft surface 与 muted text role。
+
+#### Series Button
+
+- **SHOULD + Series Default**：font-size 为 `14px`，font-weight 为 `700`，min-height 为 `42px`，horizontal padding 为 `15px`，radius 为 `11px`，icon/text gap 为 `7px`，常规 icon 为 `17px`。
+- **MUST**：primary、secondary 与 danger 的既有语义保持不变；尺寸默认不改变 danger 语义或页面主要动作层级。
 
 ## 4. Motion System
 
@@ -228,7 +296,7 @@ Series Default 不产生固定 Header 高度或统一 `min-height`。相同 typo
 - **MUST**：从 Bottom Navigation 转换为 desktop rail 时，primary navigation 的目的地、顺序、active state、`aria-current` 和 Add action 语义保持不变。
 - **SHOULD**：移动端继续使用 Bottom Navigation 时不复制 desktop Brand，也不因此在页面顶部增加无任务价值的固定占位；只有明确的移动端产品身份或导航需求才应偏离。
 
-Desktop rail、Brand 与 primary navigation 的基础尺度 **SHOULD** 使用第 3.8 节定义的 Series Default。内容换行、safe area、用户字体缩放或已记录的领域约束可以改变最终 rendered size；具体 DOM、颜色、Brand 内部排列和 active presentation 仍属于 implementation detail。Garden Radar 或其他单个实现中的数值只有在本文明确列为 Series Default 后才具有这一默认地位。
+Desktop rail、Brand 与 primary navigation 的 geometry 和 presentation **SHOULD** 使用第 3.8 节定义的 Series Default。内容换行、safe area、用户字体缩放或已记录的领域约束可以改变最终 rendered size；具体 glyph、label、secondary identity 文案与 DOM 结构仍可不同，但不得借此改写 shared primitive 的默认 typography、icon frame、spacing 或 active presentation。
 
 ### 5.3 Detail and back behavior
 
@@ -254,8 +322,8 @@ Visual contract：
 
 - **MUST**：至少提供 primary、secondary 和 danger 语义；ghost 作为 **OPTIONAL** 低强调变体。
 - **MUST**：同一页面只能有清晰的主要动作层级，danger 不得伪装成普通 primary。
-- **SHOULD**：常规最小高度约 `40px`，关键表单提交约 `44–48px`。
-- **SHOULD**：文字与图标间距约 `6–8px`。
+- **SHOULD**：Series Button 使用第 3.8 节定义的 `14px / 700`、`42px` min-height、`15px` horizontal padding、`11px` radius、`7px` icon/text gap 与 `17px` 常规 icon Series Default。
+- **SHOULD**：只有 accessibility、safe-area、内容约束或 domain-specific behavior 需要更大触控目标时才偏离，并记录 deviation；不得由各 App 自由选择另一套常规 Button 尺寸。
 
 Behavior contract：
 
@@ -274,7 +342,7 @@ Behavior contract：
 - **MUST**：为独立 `nav` landmark，带主导航可访问名称。
 - **MUST**：固定区域和内容区域同时考虑 bottom safe area。
 - **MUST**：按钮标签在默认状态下可见；不能只依赖图标猜测目的地。
-- **SHOULD**：active 状态通过颜色加字重或 surface 共同表达。
+- **SHOULD**：label typography、icon/label gap 与 active presentation 使用第 3.8 节定义的 Primary Navigation Series Default；Desktop 使用 `accent-soft` surface，Mobile 不增加额外 active surface。
 
 ### 6.4 Drawer / Bottom Sheet
 
@@ -327,8 +395,8 @@ Behavior contract：
 
 - **MUST**：解释当前为空的含义，不能只显示“暂无数据”。
 - **SHOULD**：当存在明确下一步时提供一个主 action；纯状态型空结果可以不提供 action。
-- **SHOULD**：视觉上使用低强调 surface、说明文字和可选图标，但不能比真实数据状态更抢眼。
-- **OPTIONAL**：插图、图标、重试、清除筛选或创建入口。
+- **SHOULD**：使用第 3.8 节定义的 dashed border、自然内容高度、padding、icon frame、typography 与 spacing Series Default，且不能比真实数据状态更抢眼。
+- **OPTIONAL**：插图、重试、清除筛选或创建入口；description 与 CTA 是否存在属于内容差异，不改变 EmptyState 默认 presentation，也不要求不同内容等高。
 - `action`、`className` 等 React prop 形态属于实现细节，不属于规范。
 
 ### 6.8 Form controls
@@ -446,11 +514,11 @@ Time Radar 的 Quick Add Sheet 是短日期事件输入的合理 reference，不
 | Time 三个、Item 五个 Bottom Navigation 入口 | **DOMAIN-SPECIFIC** | 一级导航契约必须一致；入口数量和名称由领域决定。 |
 | Time Quick Add Sheet、Item Add Page | **SHOULD** | 按任务复杂度选择容器；两种当前选择都合理，不要求改成同一形式。 |
 | Item Toast 支持 Undo、Time 主要为关闭型 | **OPTIONAL** | Toast 是公共 primitive；Undo 是可选能力。 |
-| EmptyState 的 `action` / `className` API 不同 | **MUST + OPTIONAL** | 空状态语义与层级必须统一；action 可选；组件 prop 形态不是规范。 |
+| EmptyState 的 `action` / `className` API 不同 | **SHOULD + OPTIONAL** | shared presentation 使用第 3.8 节 Series Default；description 与 CTA 可选；组件 prop 形态不是规范。 |
 | Dialog API 和内容能力不同 | **MUST** | 可访问性、取消/确认、danger 语义和 focus 行为必须一致；内部 API 可不同。 |
 | 两边导入流程使用 native `confirm()` | **MUST violation candidate** | 覆盖型导入应使用系列 Dialog；留待 Conformance Pass。 |
 | Drawer/Dialog/Toast/card 动画数值不同 | **SHOULD** | 统一节奏范围和方向；当前证据不足以把单一毫秒值设为 MUST。 |
-| Garden desktop rail 有独立 Brand，旧 Item rail 只有导航 | **SHOULD** | 提升 App identity 与 navigation 分层方向；当前 Shell 基础尺寸由第 3.8 节统一，具体 DOM、颜色和内部排列仍可不同。 |
+| Garden 与 Item 的 Brand glyph、identity 文案不同 | **CONTENT DIFFERENCE** | shared icon frame、product-name typography 与 spacing 使用第 3.8 节 Series Default；具体 glyph 与 secondary identity 文案可不同。 |
 | Garden 使用 Summary Header，Time 使用 Functional Hero | **SHOULD + DOMAIN-SPECIFIC** | 根据 Header 是否承担领域控制选择类型；不统一为相同背景或 DOM。 |
 | Garden 提供完整 PWA，Item/Time 仅有基础 Web identity | **OPTIONAL + SHOULD** | 基础 favicon 和 metadata 应与产品一致；完整 PWA 由产品需求决定。 |
 | Time timeline selection、Item lifecycle card 展开 | **DOMAIN-SPECIFIC** | 共同遵守可访问的 expandable/selection 基础契约，不统一内容行为。 |
@@ -481,7 +549,7 @@ Time Radar 的 Quick Add Sheet 是短日期事件输入的合理 reference，不
 - 两边 Dialog、Sheet、Toast 和 card expand 的进入/退出 motion 尚未形成一致 token 与实现。
 - 部分 Item Radar 编辑型 modal 缺少完整 dialog aria contract，backdrop 行为也不统一。
 - Toast 的 error live-region 语义、计时暂停和 focus/hover 生命周期尚未统一。
-- EmptyState 的视觉密度和 action placement 需要一次系列级 conformance review。
+- 各 App 需要在后续产品代码 Conformance Pass 中对照第 3.8 节检查 shared primitive presentation；本规范阶段不修改实现。
 
 ### Optional optimization
 
@@ -497,10 +565,10 @@ Time Radar 的 Quick Add Sheet 是短日期事件输入的合理 reference，不
 - [ ] 语义色 role 完整，状态不只依赖颜色。
 - [ ] 320px 窄屏无非领域所需横向溢出。
 - [ ] 固定导航、Toast、Sheet 和内容均正确处理 safe area。
-- [ ] Bottom Navigation 的 active、回顶和一级层级符合规范。
-- [ ] Desktop rail 的 Brand 与 primary navigation 层级清楚，导航从 Brand 下方向下排列；移动端不复制 desktop Brand。
-- [ ] Radar 首页根据职责合理选择 Summary Header 或 Functional Hero，并符合共同信息层级与可访问性要求。
-- [ ] Shell、Page geometry 与 Summary Header 使用第 3.8 节 Series Default；任何偏离均有完整 deviation record。
+- [ ] Primary Navigation 的 label typography、icon gap、Desktop/Mobile active presentation、回顶和一级层级符合规范。
+- [ ] Desktop rail 的 Brand 与 primary navigation 层级清楚，Brand icon frame、product-name typography 和 spacing 符合 Series Default；移动端不复制 desktop Brand。
+- [ ] Radar 首页根据职责合理选择 Summary Header 或 Functional Hero；Summary Header 使用统一 surface、typography、inline Attention Count、spacing 与信息层级。
+- [ ] Shell、Page geometry、Brand、Summary Header、Attention Count、EmptyState、Primary Navigation、Section Heading 与 Series Button 使用第 3.8 节 Series Default；任何偏离均有完整 deviation record。
 - [ ] favicon、`<title>`、description 和 `theme-color` 与当前产品身份一致；若实现 PWA，再独立检查 manifest、离线与更新能力。
 - [ ] 详情返回恢复来源、筛选和滚动上下文。
 - [ ] Button、IconButton、Dialog、Sheet、Toast、EmptyState、Form 和 expandable card 满足 visual/behavior contract。
@@ -517,7 +585,7 @@ Time Radar 的 Quick Add Sheet 是短日期事件输入的合理 reference，不
 1. 先完整阅读 `RADAR_SERIES.md`，把 **MUST / SHOULD / OPTIONAL / DOMAIN-SPECIFIC** 转成实现清单。
 2. 以 Item Radar 为 canonical implementation reference，理解系列视觉层级、移动端页面结构和常规交互。
 3. 涉及复杂时间可视化、pointer/selection 或 Sheet 类快速输入时，再参考 Time Radar。
-4. 涉及 desktop Brand、轻量 Summary Header 或 Web App identity 时，可以把 Garden Radar 作为补充证据；基础尺度遵守第 3.8 节，不机械复制其颜色、DOM 或 PWA 范围。
+4. 涉及 desktop Brand、轻量 Summary Header 或 Web App identity 时，可以把 Garden Radar 作为补充证据；shared primitive presentation 遵守第 3.8 节，不机械复制其领域文案、DOM 或 PWA 范围。
 5. 不从空白 React/Vite 项目重新设计一套与 Radar 系列无关的视觉语言；应从本文的 role、布局和 primitive contract 开始。
 6. 不复制 Item Radar、Time Radar 或 Garden Radar 的领域逻辑、数据 schema、计算模型或集成代码。
 7. 不因为 reference code 中存在某个数值、prop、页面数量或历史行为，就自动把它视为系列硬约束。
