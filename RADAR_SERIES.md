@@ -24,7 +24,7 @@ Reference code 是证据，不是规范本身。实现中出现的颜色值、�
 
 Radar Series 对同一种公共 primitive 使用 **Series Default**：**Same primitive, same default presentation.** 同一种 primitive 默认使用完全相同的 typography、icon frame、weight、line-height、padding、spacing 与 active presentation；内容长度、换行、safe area 和用户字体缩放可以自然改变最终 rendered size，但不同 App 不应因为实现习惯自行选择另一套 presentation。
 
-- **SHOULD**：公共 Shell、Page geometry、Brand、Summary Header、Attention Count、EmptyState、Primary Navigation、Section Heading 与 Series Button 使用本文定义的 Series Default。
+- **SHOULD**：公共 Shell、Page geometry、Brand、Radar Page Header family（Summary Header 与 Functional Hero）、Attention Count、EmptyState、Primary Navigation、Section Heading 与 Series Button 使用本文定义的 Series Default。
 - **SHOULD**：只有真实的内容约束、accessibility、safe-area 或 domain-specific behavior 才能偏离默认值，并且必须记录具体 token、默认值、实际值、原因与影响范围。
 - **MUST**：用户字体缩放、浏览器 text scaling、safe area 与其他可访问性需求优先于固定视觉尺寸；不得为了维持默认像素值破坏内容可读性或可操作性。
 - **MUST**：不得把“更好看”、实现方便或某个参考 App 当前恰好如此作为偏离理由。
@@ -42,6 +42,10 @@ Deviation:
 
 Series Default 的目的不是像素洁癖，也不要求共享实现；它用于避免同一种 Radar Series primitive 在不同 App 中表现成不同缩放倍率。各项目仍然独立维护，不要求 monorepo、共享 `@radar/ui` package 或 starter project。
 
+Pixel/token parity 是必要条件，但不是完整的 Series visual conformance。最终 **MUST** 在真实浏览器中检查页面级 hierarchy 与 composition：忽略产品名称与 accent hue 后，不同 Radar App 的 shared page-level visual grammar 仍应明显属于同一系列。该判断不要求不同领域内容、controls 或 visualization 长得相同。
+
+**Semantic parity** 同样是 Series conformance 的组成部分。即使两个元素具有相同的 `font-size`、`font-weight` 与 spacing，如果它们在不同 App 中承担不同的 hierarchy responsibility，也可能不符合共同的 Page Header grammar。例如，一个 `28px` H1 表达“现在值得关注”这一页面任务，而另一个 historical `28px` H1 只是再次表达“时间雷达”这一产品名称，二者 presentation 接近，但 semantic hierarchy 尚未对齐。该例用于说明 identity 与 task 的职责差异，不把任何 Time-specific historical copy 固化为永久规则。
+
 ## 2. Series identity
 
 ### 2.1 核心体验
@@ -55,10 +59,17 @@ Series Default 的目的不是像素洁癖，也不要求共享实现；它用�
 - **SHOULD**：界面保持安静、紧凑、数据优先；强调色用于导航、主动作和状态线索，不用于大面积装饰。
 - **SHOULD**：桌面端延续移动端信息架构，可增加宽度、列数或侧边导航，但不应变成另一套产品。
 
-### 2.2 Web App identity
+### 2.2 Canonical Radar product identity
+
+- **SHOULD + Series Default**：Radar 产品名称作为可见 product identity 时使用 canonical Title Case：`Item Radar`、`Time Radar`、`Garden Radar`。默认不使用 `ITEM RADAR`、`TIME RADAR`、`GARDEN RADAR` 等全大写 display name。
+- **SHOULD**：该规则适用于 Desktop Brand primary product name、Radar Page Header identity / eyebrow 中的完整产品名称、About / Settings 中的正式产品名，以及 metadata 中的自然语言产品名称。Metadata 或 technical identifier 存在真实平台约束时，可以按平台要求处理。
+- **MUST**：canonical display name 的 casing 与 typography token 分离。对应 primitive 的 `letter-spacing`、`font-size` 与 `font-weight` 继续由其 Series Default 决定，但不得通过 `text-transform: uppercase` 或等价处理把 canonical display name 改写为全大写。例如 Page Header identity 可以继续使用 `11px / 700 / .15em`，同时显示 `Time Radar` 而不是 `TIME RADAR`。
+- **CONTENT DIFFERENCE**：不同 App 使用各自的 canonical product name，本地 secondary identity 可以不同；这不授权改变共同的 Title Case casing contract。
+
+### 2.3 Web App identity
 
 - **SHOULD**：每个 Radar Web App 提供与自身产品身份一致的 favicon 或 app icon；图形应在浏览器标签页等小尺寸场景中仍清楚可辨。
-- **SHOULD**：HTML `<title>`、description 和 `theme-color` 与产品名称、用途和主要视觉身份一致。
+- **SHOULD**：HTML `<title>`、description 和 `theme-color` 与产品名称、用途和主要视觉身份一致；其中自然语言产品名称遵守第 2.2 节的 canonical casing。
 - **OPTIONAL**：根据安装、离线使用或产品分发需求提供 Web App Manifest、service worker、离线缓存、安装提示和更新机制。
 
 完整 PWA 能力不是 Radar Series 的准入条件。Garden Radar 的 manifest 与 PWA 实现是产品能力证据，不自动成为其他 Radar App 的 **MUST**。
@@ -70,8 +81,8 @@ Series Default 的目的不是像素洁癖，也不要求共享实现；它用�
 - **MUST**：使用清晰的系统无衬线字体栈，并提供中文系统字体回退。
 - **MUST**：正文、标签、辅助文字和标题必须通过字号、字重与颜色共同建立层级，不能只靠颜色区分。
 - **MUST**：表单控件在移动端的有效字号不得低于 `16px`，避免浏览器自动缩放并保证可读性。
-- **SHOULD**：页面主标题使用清楚的一级标题尺度、紧凑行高和轻微负字距；Summary Header 的标题使用第 3.8 节定义的 Series Default。尚未定义独立 primitive token 的领域标题，当前参考约为 `27–30px`；卡片标题约 `14–18px`；正文约 `13–14px`；辅助信息约 `10–12px`。
-- **SHOULD**：英文 eyebrow 作为系列/章节标签，而不是主要内容；Summary Header eyebrow 使用第 3.8 节定义的精确 Series Default。
+- **SHOULD**：页面主标题使用清楚的一级标题尺度、紧凑行高和轻微负字距；Summary Header 与 Functional Hero 的标题使用第 3.8 节定义的同一 page-title Series Default。尚未定义独立 primitive token 的领域标题，当前参考约为 `27–30px`；卡片标题约 `14–18px`；正文约 `13–14px`；辅助信息约 `10–12px`。
+- **SHOULD**：英文 eyebrow 作为系列/章节标签，而不是主要内容；Radar Page Header family 的 eyebrow 使用第 3.8 节定义的精确 Series Default。
 
 Item Radar 当前使用 `Inter, "Noto Sans SC", system-ui, sans-serif`，Garden Radar 当前在 `system-ui` 前额外包含 `"Microsoft YaHei"`；这种 fallback 差异会使相同 typography token 产生不同实测结果。
 
@@ -90,7 +101,7 @@ font-family: Inter, "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI
 - **MUST**：危险操作始终使用 danger role，不得复用普通 accent 造成语义混淆。
 - **SHOULD**：单个 App 使用一个主要 accent family，并保持导航、主按钮、focus ring 和关键状态的角色一致。
 - **SHOULD**：页面背景采用低对比中性色，主要内容放在浅色 surface 上；边框比阴影承担更多结构分隔职责。
-- **OPTIONAL**：不同 Radar App 可以拥有不同 accent。Item Radar 当前绿色、Time Radar 当前蓝色都是允许的产品识别色，不要求统一为相同 hex。
+- **OPTIONAL**：不同 Radar App 可以拥有不同 accent family。Item、Time、Garden 各自的产品 accent 都可以不同，不要求统一为相同 hue 或 hex。
 
 当前 reference intent：背景接近浅灰绿、surface 接近白色、正文接近深墨色、muted 为中灰。具体 hex 仅用于实现对照。
 
@@ -104,14 +115,15 @@ font-family: Inter, "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI
 - **SHOULD**：常规内容使用 `960px` Series Default max-width 并居中；长表单可按领域内容收窄到约 `700px`，详情内容可收窄到约 `800px`。
 - **SHOULD**：桌面端可以把列表扩为两列，但阅读顺序和操作优先级必须与移动端一致。
 
-通用 spacing scale 用于组织未单独定义的间距，不授权同一公共 primitive 在不同 App 中从中任选不同默认尺寸。Shell、Page 与 Summary Header 的具体 Series Default 见第 3.8 节。
+通用 spacing scale 用于组织未单独定义的间距，不授权同一公共 primitive 在不同 App 中从中任选不同默认尺寸。Shell、Page 与 Radar Page Header family 的具体 Series Default 见第 3.8 节。
 
 ### 3.4 Surface, border, radius and shadow
 
 - **MUST**：同层级 surface 应使用一致的背景、边框和圆角语言。
-- **SHOULD**：常规卡片以浅色 surface、细边框和低强度阴影为默认；只有浮层、Toast、强调 hero 或悬浮菜单使用更明显阴影。
+- **SHOULD**：常规卡片以浅色 surface、细边框和低强度阴影为默认；只有浮层、Toast、按第 1.1 节记录 deviation 的强调 hero 或悬浮菜单使用更明显阴影。
 - **SHOULD**：控件 radius 约 `9–12px`，卡片约 `14–18px`，Dialog/Sheet 可约 `17–24px`。
 - **SHOULD**：胶囊形状只用于 badge、segmented control、状态点或明确的圆形主动作，不应成为所有控件的默认形状。
+- **SHOULD**：仅承担布局职责的 wrapper 默认保持 transparent。当 section 内的对象、EmptyState 或 visualization 已拥有明确 surface hierarchy 时，不应自动为外层再增加可见 card surface；只有真实的功能层级、scroll/clipping、coordinate system、selection context 或明确分组需求，才构成增加 outer surface 的合理理由。
 - **OPTIONAL**：状态卡可以用左边框、soft background 或 badge 表达严重度；具体形式由信息密度决定。
 
 ### 3.5 Icons
@@ -130,15 +142,26 @@ font-family: Inter, "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI
 - **SHOULD**：多列表单在窄屏堆叠，但紧密关联且仍可读的短字段可以保持双列。
 - **OPTIONAL**：更宽桌面可使用领域特有的多栏或时间轴布局。
 
-### 3.7 Radar home header patterns
+### 3.7 Radar Page Header Family
 
-Radar 首页允许根据 Header 是否承载领域交互，在以下系列类型中选择。系列统一的是信息层级、typography、spacing、accessibility 和 primitive behavior，而不是所有 Header 的背景、DOM 或文案。
+Radar 首页允许根据 Header 是否承载领域交互，在 Summary Header 与 Functional Hero 中选择。两者功能可以不同，但首先都属于 Radar Page Header family：**Different function, same Series visual grammar.** 这不要求相同 DOM、内容、controls 或领域行为。
+
+#### Shared Page Header principles
+
+- **SHOULD + Series Default**：两种 Header 默认共享 light / neutral surface、`1px` subtle border、`17px` Series large-header radius、low-strength shadow、page-title typography、desktop/mobile padding rhythm，以及到下一正常内容块的 spacing。
+- **MUST**：Page title 是 Header 内最高视觉层级。用户第一眼应先识别页面任务，再识别 controls；title 不得降到普通 card title 或 toolbar label 的尺度。
+- **SHOULD**：Page Header 的基础语义层级依次为：1. Product identity；2. Page task title；3. Short explanation；4. Contextual status / controls；5. Optional supporting details。Summary Header 与 Functional Hero 都遵守这一 hierarchy；不是所有层都必须存在。
+- **MUST**：Product identity 回答“这是哪个 Radar 产品？”，Home Page H1 回答“这个页面现在让用户看什么 / 做什么？”。如果 identity 与 title 同时存在，二者不得承担重复语义；不得仅用产品名称或其翻译再次充当 page task title。
+- **SHOULD**：视觉层级保持 `page task title > product identity / supporting copy / controls`；identity / eyebrow 必须次于 title，segmented controls、legend toggle、range controls 与其他交互必须从属于 page task。
+- **SHOULD + Series Default**：当前标准中文 Radar Home 的 task title 使用“现在值得关注”。如果某个领域首页承担明显不同且更具体的任务，可以作为 **CONTENT DIFFERENCE** 使用更准确的 task title；但不能仅仅重复产品名来替代 page task title。Product identity and page task are two different hierarchy levels.
+- **SHOULD**：各 App 的 accent 主要用于 eyebrow、active control state、icons、links、focus、相关状态线索和克制的品牌细节。允许 extremely soft accent tint、subtle accent gradient 或 accent-soft inset，只要整体仍被读作 light surface family。
+- **SHOULD**：两种 Header 使用相同的 page-level outer spacing 与 composition rhythm；内容长度、controls reflow、safe area 和用户字体缩放可以自然改变高度，不规定固定 Header height，也不要求相同 DOM。
 
 #### Summary Header
 
 - **SHOULD**：当 Header 主要承担页面身份、当前重点、状态数量和简短解释，且不承载复杂交互时，优先使用 Summary Header。
-- **SHOULD**：使用第 3.8 节定义的 light surface、`1px` border、`17px` radius 与低强度阴影；accent 主要用于 eyebrow、状态线索或克制的品牌提示，不使用高饱和大面积 accent。
-- **SHOULD**：保持“系列或产品 identity → 页面任务标题 → attention count → 简短解释”的清晰层级；具体文案、内容是否存在和自然换行属于内容差异，typography 与 spacing 使用第 3.8 节的 Series Default。
+- **SHOULD**：使用 Shared Page Header principles 与第 3.8 节定义的 light surface、`1px` border、`17px` radius 与低强度阴影；accent 主要用于 eyebrow、状态线索或克制的品牌提示，不使用高饱和大面积 accent。
+- **SHOULD**：保持“产品 identity → 页面任务标题 → 简短解释 → contextual status”的清晰语义层级；Attention Count 属于 contextual status。Identity 文案由产品决定，task title 遵守 Shared Page Header principles，内容是否存在和自然换行属于内容差异，typography 与 spacing 使用第 3.8 节的 Series Default；该语义顺序不要求固定 DOM placement。
 - **SHOULD**：默认视觉权重保持 `title > attention count > description`。普通 Summary Header 使用 inline Attention Count；boxed status presentation 只用于真实的特殊领域约束，并按第 1.1 节记录 deviation。
 - **SHOULD**：Summary Header 使用第 3.8 节定义的 typography、padding、internal spacing 与 block gap Series Default。
 - **OPTIONAL**：Garden Radar、Item Radar 及其他以状态摘要进入内容的普通 Radar 首页可以采用这一类型。
@@ -146,10 +169,40 @@ Radar 首页允许根据 Header 是否承载领域交互，在以下系列类型
 #### Functional Hero
 
 - **SHOULD**：当 Header 本身承载重要领域控制、模式切换、图例或与主可视化紧密结合的交互时，可以使用 Functional Hero。
-- **OPTIONAL**：Functional Hero 可以使用更强的 accent surface 或 hero treatment，但必须维持清晰对比、可读性和可访问交互。
-- **DOMAIN-SPECIFIC**：日/周模式、图例展开、时间范围或其他领域控制的内容与状态逻辑。
+- **SHOULD + Series Default**：Functional Hero 默认继承 Shared Page Header principles，并直接复用第 3.8 节的 Summary Header title、eyebrow、description、padding、surface、radius、shadow 与 block-gap defaults。Functional controls 的存在不是把页面标题缩成 card-title scale 的理由。
+- **MUST**：Functional Hero 首先是 Page Header，不是 toolbar。Page title 必须明显高于 controls；eyebrow、segmented controls、legend toggle、range controls 和其他 functional content 不得压过 page identity。
+- **MUST**：Functional Hero 含有 controls 不会改变 identity 与 task title 的职责分离，也不能把 product name 当作 H1。以当前中文 Time Radar Home 为例，正确语义结构是 `Time Radar` → `现在值得关注` → `查看近期事件的等待、持续和时间位置。`，右侧可以继续放置日/周与图例 controls；`Time Radar` → `时间雷达` 只是重复产品名称，不是合格的 page task hierarchy。
+- **SHOULD**：Desktop 默认把 identity、title 与 short explanation 置于主要区域，把高频 controls 置于右上、右侧或自然的次级 controls area。Controls 不得挤压 title 到失去 page-level scale；真实布局可根据内容使用下方 controls row，不要求固定 DOM。
+- **MUST**：窄屏无法合理并排时，优先把 controls reflow 到下一行或独立 controls row，并合理缩短 horizontal gaps；不得为维持 desktop single-row 而把 page title 缩到 card-title scale、压缩触控目标或隐藏必要 label。
+- **OPTIONAL**：Functional Hero 可以提供始终可见的简短 description，只回答“这个页面是做什么的？”。
+- **OPTIONAL**：Functional Hero 可以提供 expandable supporting details，用于 visualization semantics、legend、scale、mode、domain rules 或 advanced help；这类较长内容不应挤入始终可见的 identity block。
+- **DOMAIN-SPECIFIC**：模式、图例、时间范围、map/chart/source/scenario selector 或其他领域 controls 的具体内容、状态逻辑和行为。Attention Count 与 count unit 不是 Functional Hero 的 required slot；Home task title 则继续遵守 Shared Page Header principles 中“现在值得关注”的 **SHOULD + Series Default** 及其真实任务例外。
+- **OPTIONAL**：Functional Hero 可以采用 stronger accent treatment，但它是对 light-surface Series Default 的 exceptional presentation，而不是 Functional Hero 默认外观。使用时必须按第 1.1 节记录 deviation，并具有真实领域或状态理由；产品 accent 恰好是蓝色、绿色或其他颜色，以及普通 branding 本身，都不是大面积高饱和 Hero 的充分理由。即使存在该 deviation，仍必须保持 Radar Series page-title typography、spacing、hierarchy、对比度和可访问交互。
 
-Time Radar 的日/周模式和图例属于 Functional Hero 的合理证据，不要求为了表面统一改为 Summary Header；Garden Radar 的轻量首页 Header 则是 Summary Header 的实现证据。Functional Hero 的领域控制、具体渐变或 DOM 层级仍是 implementation detail；Summary Header 的默认 surface、radius、typography 与 spacing 则由第 3.8 节统一。
+默认 responsive composition 可表达为：
+
+```text
+Desktop:
+Identity / Page title / Short explanation        Functional controls
+
+Narrow viewport:
+Eyebrow
+Page title
+Short explanation
+
+[controls]
+```
+
+Time Radar 可以把日/周模式放在 controls area，并保留 timeline explanation；这只是 implementation example，不把日/周、timeline、wait/duration 或 legend 规定为所有 Functional Hero 的公共内容。
+
+#### Supporting Details / Expandable Explanation
+
+- **SHOULD**：展开内容继续属于同一个 Header。Collapsed 与 expanded 状态都必须保持 `Page Header` 组件身份，不能让用户感觉打开了另一张 dashboard card。
+- **SHOULD**：Supporting details 可以使用 divider、neutral-soft / accent-soft 轻背景和 restrained inset spacing；内部 radius 小于或等于 outer Hero，不重复完整 page-level card 的 shadow / border hierarchy。
+- **SHOULD**：Supporting details typography 明显低于 page title，并继续服从 identity-first hierarchy。
+- **MUST**：展开 controls 遵守第 4.2 节的 `aria-expanded` / `aria-controls` 与 reduced-motion contract。
+
+Item Radar 与 Garden Radar 当前属于 Summary Header implementation evidence。Time Radar 的日/周模式、legend 与 timeline explanation 证明 Functional Hero 这种功能类型有存在必要，不要求为了表面统一改为 Summary Header；但 Time Radar historical blue full-surface Hero 不是 canonical visual evidence，不能把 saturated blue Hero 升格为 Series Default。两种 Header 的领域 controls、状态行为和 DOM 可以不同，其 shared page-level visual grammar 由本节与第 3.8 节统一。
 
 ### 3.8 Shared Primitive Series Defaults
 
@@ -181,18 +234,18 @@ Time Radar 的日/周模式和图例属于 Functional Hero 的合理证据，不
 | `--radar-page-top-mobile` | `18px` | Mobile page top padding；实际值需至少覆盖相关 top safe area |
 | `--radar-page-x-mobile` | `16px` | Mobile page horizontal padding |
 | `--radar-page-x-compact` | `13px` | 约 `340px` 以下的极窄屏 horizontal fallback，不是 App 级替代默认值 |
-| `--radar-summary-title-desktop` | `28px` | Summary Header desktop h1 |
-| `--radar-summary-title-mobile` | `26px` | Summary Header mobile h1；不限制用户字体缩放 |
-| `--radar-summary-description` | `14px` | Summary Header explanation，语义上属于 body text 而非 auxiliary text |
-| `--radar-summary-eyebrow` | `11px` | Summary Header eyebrow 字号 |
+| `--radar-summary-title-desktop` | `28px` | Summary Header desktop h1；Functional Hero 默认直接复用，不另建近似 title token |
+| `--radar-summary-title-mobile` | `26px` | Summary Header mobile h1；Functional Hero 默认直接复用；不限制用户字体缩放 |
+| `--radar-summary-description` | `14px` | Page Header short explanation，语义上属于 body text 而非 auxiliary text |
+| `--radar-summary-eyebrow` | `11px` | Page Header eyebrow 字号 |
 | `--radar-summary-count` | `22px` | Desktop/mobile 共用的 attention count 字号；分别约为 h1 的 `0.79` 与 `0.85`，保持接近 `0.82` 的统一目标 |
 | `--radar-summary-count-unit` | `10px` | Attention Count unit 字号 |
 | `--radar-summary-count-gap` | `4px` | Attention Count number 到 unit 的距离 |
-| `--radar-summary-padding-desktop` | `20px` | Summary Header desktop padding |
-| `--radar-summary-padding-mobile` | `18px` | Summary Header mobile padding |
-| `--radar-summary-identity-title-gap` | `7px` | Eyebrow/identity 到 h1 的默认距离 |
-| `--radar-summary-title-description-gap` | `7px` | h1 到 description 的默认距离 |
-| `--radar-block-gap` | `16px` | Summary Header 到其后第一个正常内容块的默认间距，不区分 Weather、section 或 EmptyState |
+| `--radar-summary-padding-desktop` | `20px` | Summary Header desktop padding；Functional Hero 默认直接复用，可由 controls 自然增加高度 |
+| `--radar-summary-padding-mobile` | `18px` | Summary Header mobile padding；Functional Hero 默认直接复用，可由 controls reflow 自然增加高度 |
+| `--radar-summary-identity-title-gap` | `7px` | Page Header eyebrow/identity 到 h1 的默认距离 |
+| `--radar-summary-title-description-gap` | `7px` | Page Header h1 到 short description 的默认距离 |
+| `--radar-block-gap` | `16px` | Summary Header 或 Functional Hero 到其后第一个正常内容块的默认间距，不区分 Weather、section、visualization 或 EmptyState |
 | `--radar-empty-padding` | `32px 20px` | EmptyState block padding |
 | `--radar-empty-icon-frame-size` | `48px` | EmptyState icon frame 的 width 与 height |
 | `--radar-empty-icon-frame-radius` | `14px` | EmptyState icon frame radius |
@@ -211,24 +264,28 @@ Time Radar 的日/周模式和图例属于 Functional Hero 的合理证据，不
 
 - **SHOULD + Series Default**：Brand block height 为 `92px`；glyph 为 `24px`；icon frame 为 `40×40px`、radius `12px`，使用当前 App 的 `accent-soft`，glyph 使用对应 `accent` 或 `accent-strong` role，默认 `border: none`。soft accent surface 已经建立 Brand frame 层级；只有特殊 shell 背景导致对比不足时才能增加 border，并按第 1.1 节记录 deviation。
 - **SHOULD + Series Default**：Brand internal vertical gap 为 `7px`；Brand 到 primary navigation 为 `14px`。
-- **SHOULD + Series Default**：英文 Radar primary product identity 为 `13px / 700 / 1.2`，letter-spacing 为 `.03em`，使用 `text-primary` role。Product name 内容可以不同，但不同 Radar 不得自行选择 normal 或其他 spaced-uppercase presentation；真实约束需要不同 typography 时按第 1.1 节记录 deviation。
+- **SHOULD + Series Default**：英文 Radar primary product identity 为 `13px / 700 / 1.2`，letter-spacing 为 `.03em`，使用 `text-primary` role。Product name 内容可以不同，但 display name 使用第 2.2 节的 canonical Title Case，不得通过 `text-transform: uppercase` 改写；不同 Radar 也不得自行选择 normal 或其他 typography presentation。真实约束需要不同 typography 时按第 1.1 节记录 deviation。
 - **SHOULD**：英文 Radar product identity 作为 primary product name；本地名称如存在，作为清楚可读但更弱的 optional secondary identity，使用 `text-muted` role，且不增加 Brand block 总高度。Optional secondary localized identity 不使用上述 primary identity typography。
 - **SHOULD + Series Default**：App 显示 Brand icon 时使用统一 soft accent frame；裸 glyph 不再是普通默认 presentation。
 - **SHOULD + Series Default**：Desktop Brand block 不增加 bottom border、divider 或 separator line。Brand block、icon frame、typography 与 `14px` Brand-to-navigation gap 已构成默认层级；特殊 shell 背景确实需要额外分隔时按第 1.1 节记录 deviation。
 - **CONTENT DIFFERENCE**：具体 glyph、product name 和 secondary identity 文案由 App 身份决定；secondary identity 是否存在及其长度不改变上述 shared presentation。
 
-#### Summary Header and Attention Count
+#### Radar Page Header Family and Attention Count
 
-- **SHOULD + Series Default**：Desktop title 为 `28px`，Mobile title 为 `26px`；title 使用 `700 / 1.12` 与 `-.035em` letter-spacing。
-- **SHOULD + Series Default**：description 为 `14px / 400 / 1.55`；eyebrow 为 `11px / 700` 与 `.15em` letter-spacing。
-- **SHOULD + Series Default**：Desktop padding 为 `20px`，Mobile padding 为 `18px`；eyebrow 到 title、title 到 description 均为 `7px`；Header 到下一正常内容块为 `16px`。
-- **SHOULD + Series Default**：surface 使用 light surface、`1px` border、`17px` radius 与 low-strength shadow，不使用高饱和大面积 accent。
+- **SHOULD + Series Default**：Summary Header 与 Functional Hero 的 Desktop title 均为 `28px`，Mobile title 均为 `26px`；title 使用 `700 / 1.12` 与 `-.035em` letter-spacing。Functional Hero 直接复用 summary title token，不创建仅相差 `1–2px` 的独立 token。
+- **SHOULD + Series Default**：两者的 short description 均为 `14px / 400 / 1.55`；eyebrow 均为 `11px / 700` 与 `.15em` letter-spacing。
+- **SHOULD + Series Default**：完整 Radar product identity 使用第 2.2 节的 canonical Title Case；current Chinese Home task title 默认使用“现在值得关注”。这两层遵守第 3.7 节的 semantic hierarchy，不因 typography token 相同或相近而合并职责。
+- **SHOULD + Series Default**：两者的 Desktop padding 均为 `20px`，Mobile padding 均为 `18px`；eyebrow 到 title、title 到 short description 均为 `7px`；Header 到下一正常内容块均为 `16px`。Controls 和 supporting details 可以自然增加 Functional Hero 高度，不产生固定 Hero height。
+- **SHOULD + Series Default**：两者的 outer surface 均使用 light surface、`1px` border、`17px` radius 与 low-strength shadow，不使用高饱和大面积 accent 作为默认 presentation。
 - **SHOULD + Series Default**：Attention Count 使用 inline presentation，不添加独立 border、surface 或 container padding。number 为 `22px / 700 / 1` 与 `-.03em` letter-spacing；unit 为 `10px / 400`；number 到 unit 为 `4px`。
 - **SHOULD**：视觉层级保持 `title > count > description`。特殊领域确需 boxed status presentation 时必须记录 deviation，而不是把 boxed count 视为普通 variation。
+- **CONTENT DIFFERENCE / DOMAIN-SPECIFIC**：Attention Count 是 Summary Header 可以承担的内容职责，不是 Functional Hero 的 required slot。Functional Hero 可以在相应区域放置不同的领域 controls，同时继续保持 page title 为最高层级。
 
 `22px` Attention Count 在 desktop 与 mobile 共用一个 token，避免 count 本身随断点产生另一套尺度，同时在两种 h1 下都维持次于 title、强于 description 的层级。
 
-Series Default 不产生固定 Header 高度或统一 `min-height`。相同 typography、padding 与 internal spacing 下，文案长度和换行可以自然形成不同高度。Mobile top padding 应表达为 `max(18px, env(safe-area-inset-top))` 或等价行为；safe area 扩大最终值不构成 deviation。
+Series Default 不产生固定 Header 高度或统一 `min-height`。相同 typography、padding 与 internal spacing 下，文案长度、controls、supporting details 和换行可以自然形成不同高度。Mobile top padding 应表达为 `max(18px, env(safe-area-inset-top))` 或等价行为；safe area 扩大最终值不构成 deviation。
+
+本轮不为 Functional Hero 新增独立 Series token。Title、eyebrow、description、outer padding、surface language、large-header radius 与 block gap 均复用现有 Summary Header defaults；controls gap 与 supporting-details gap 暂由真实内容布局在通用 spacing scale 内决定。只有多个 Radar App 形成稳定、重复的精确值后，才评估新增 token，避免制造无意义的近似重复。
 
 #### EmptyState
 
@@ -242,7 +299,8 @@ Series Default 不产生固定 Header 高度或统一 `min-height`。相同 typo
 - **SHOULD + Series Default**：保持本节表格及第 5 节既有 geometry；inactive label 为 `11px / 400`，active label 为 `11px / 700`，icon 到 label 为 `3px`。
 - **SHOULD + Series Default**：Desktop active destination 使用 `accent-soft` surface、`12px` radius，以及 `accent-strong` text/icon。
 - **SHOULD + Series Default**：Mobile active destination 不增加额外 surface，使用 `accent` color 与 active weight。
-- **CONTENT DIFFERENCE / DOMAIN-SPECIFIC**：目的地数量、label、glyph 与 Add CTA 是否存在仍由产品任务决定。
+- **SHOULD + Series Default**：代表 Radar 产品首页、默认进入页面或“当前重点 / Radar overview”的 shared Home destination，其默认可见 label 使用“首页”。产品实现历史不是把同一 Home 语义命名为“雷达”的偏离理由。
+- **CONTENT DIFFERENCE / DOMAIN-SPECIFIC**：目的地数量由领域信息架构决定；glyph 可以作为 content / domain difference 不同；非 Home destination 的 label 与 Add CTA 是否存在仍由产品任务决定。只有目的地确实不是 Home，而是独立领域 workspace 时，才能为其使用其他准确名称。
 
 #### Section Heading
 
@@ -291,7 +349,7 @@ Series Default 不产生固定 Header 高度或统一 `min-height`。相同 typo
 - **SHOULD**：再次点击当前一级目的地时，如果页面已滚动，应回到顶部。
 - **SHOULD**：移动端固定在底部，桌面端可转换为左侧 rail；两种形态保持相同目的地、顺序和 active 语义。
 - **OPTIONAL**：中间突出显示的 Add action。只有“新增”是跨页面高频主任务时使用。
-- **DOMAIN-SPECIFIC**：入口数量、名称、图标和目标页面。Time Radar 的三入口与 Item Radar 的五入口都可以符合规范。
+- **DOMAIN-SPECIFIC**：入口数量、非 Home destination 的名称、图标和目标页面。Time Radar 的三入口与 Item Radar 的五入口都可以符合规范；如果其中一个 destination 的语义职责是产品 Home，则其可见 label **SHOULD** 使用第 3.8 节的 Series Default“首页”。
 
 滚动返回可以即时完成；若使用 smooth scrolling，必须尊重 reduced motion。具体滚动动画仍属于 **SHOULD** 层级，不应阻止顶部归位这一 **MUST** 结果。
 
@@ -305,7 +363,7 @@ Series Default 不产生固定 Header 高度或统一 `min-height`。相同 typo
 - **MUST**：从 Bottom Navigation 转换为 desktop rail 时，primary navigation 的目的地、顺序、active state、`aria-current` 和 Add action 语义保持不变。
 - **SHOULD**：移动端继续使用 Bottom Navigation 时不复制 desktop Brand，也不因此在页面顶部增加无任务价值的固定占位；只有明确的移动端产品身份或导航需求才应偏离。
 
-Desktop rail、Brand 与 primary navigation 的 geometry 和 presentation **SHOULD** 使用第 3.8 节定义的 Series Default。内容换行、safe area、用户字体缩放或已记录的领域约束可以改变最终 rendered size；具体 glyph、label、secondary identity 文案与 DOM 结构仍可不同，但不得借此改写 shared primitive 的默认 typography、icon frame、spacing 或 active presentation。
+Desktop rail、Brand 与 primary navigation 的 geometry 和 presentation **SHOULD** 使用第 3.8 节定义的 Series Default。内容换行、safe area、用户字体缩放或已记录的领域约束可以改变最终 rendered size；具体 glyph、非 Home label、secondary identity 文案与 DOM 结构仍可不同，但不得借此改写 canonical product casing、shared Home label 或 shared primitive 的默认 typography、icon frame、spacing 与 active presentation。
 
 ### 5.3 Detail and back behavior
 
@@ -497,6 +555,8 @@ Time Radar 的 Quick Add Sheet 是短日期事件输入的合理 reference，不
 
 以下能力明确为 **DOMAIN-SPECIFIC**，不得进入系列公共 primitive 或硬约束。
 
+**DOMAIN-SPECIFIC** 主要授权领域结构、数据表达、controls 内容与行为不同；它不会自动授权改变 page title scale、page-level typography hierarchy、shared surface language、outer spacing rhythm、surrounding composition 或 common control accessibility。领域 visualization 可以不同，但不能仅以“这是 timeline / map / chart”为理由把 Page Header 缩成 toolbar，或绕过 Radar Page Header family 的 Series Default；真实约束需要偏离时仍按第 1.1 节记录 deviation。
+
 ### 9.1 Time Radar
 
 - 时间轴映射、非线性时间尺度和日/周模式。
@@ -520,15 +580,20 @@ Time Radar 的 Quick Add Sheet 是短日期事件输入的合理 reference，不
 
 | 当前差异 | 分类 | 规范判断 |
 | --- | --- | --- |
-| Time 三个、Item 五个 Bottom Navigation 入口 | **DOMAIN-SPECIFIC** | 一级导航契约必须一致；入口数量和名称由领域决定。 |
+| Time 三个、Item 五个 Bottom Navigation 入口 | **DOMAIN-SPECIFIC** | 一级导航契约必须一致；入口数量可以由领域决定，不要求统一。 |
+| Primary Navigation destination glyph | **CONTENT DIFFERENCE / DOMAIN-SPECIFIC** | glyph 可以随产品内容与领域 workspace 不同，同时继续使用共同的 frame、size 与 active presentation。 |
+| Shared Home destination 当前使用“首页”或“雷达”等不同 label | **SHOULD + Series Default** | 语义职责同为产品 Home / 默认进入页 / Radar overview 时，默认可见 label 使用“首页”；只有目的地确实不是 Home 时才使用其他领域名称。 |
+| Non-home destination label | **DOMAIN-SPECIFIC** | 由真实目标页面与领域任务命名，不要求跨 App 统一。 |
 | Time Quick Add Sheet、Item Add Page | **SHOULD** | 按任务复杂度选择容器；两种当前选择都合理，不要求改成同一形式。 |
 | Item Toast 支持 Undo、Time 主要为关闭型 | **OPTIONAL** | Toast 是公共 primitive；Undo 是可选能力。 |
 | EmptyState 的 `action` / `className` API 不同 | **SHOULD + OPTIONAL** | shared presentation 使用第 3.8 节 Series Default；description 与 CTA 可选；组件 prop 形态不是规范。 |
 | Dialog API 和内容能力不同 | **MUST** | 可访问性、取消/确认、danger 语义和 focus 行为必须一致；内部 API 可不同。 |
 | 两边导入流程使用 native `confirm()` | **MUST violation candidate** | 覆盖型导入应使用系列 Dialog；留待 Conformance Pass。 |
 | Drawer/Dialog/Toast/card 动画数值不同 | **SHOULD** | 统一节奏范围和方向；当前证据不足以把单一毫秒值设为 MUST。 |
-| Garden 与 Item 的 Brand glyph、identity 文案不同 | **CONTENT DIFFERENCE** | shared icon frame、product-name typography 与 spacing 使用第 3.8 节 Series Default；具体 glyph 与 secondary identity 文案可不同。 |
-| Garden 使用 Summary Header，Time 使用 Functional Hero | **SHOULD + DOMAIN-SPECIFIC** | 根据 Header 是否承担领域控制选择类型；不统一为相同背景或 DOM。 |
+| Garden 与 Item 的 Brand glyph、identity 文案不同 | **CONTENT DIFFERENCE** | shared icon frame、product-name typography 与 spacing 使用第 3.8 节 Series Default；具体 glyph、canonical Title Case product name 与 secondary identity 文案可以不同，但完整 Radar display name 不得改为全大写。 |
+| Page Header product identity 与 Home H1 copy 不同 | **SHOULD + Series Default / CONTENT DIFFERENCE** | Product identity 由 App 决定并使用 canonical casing；当前标准中文 Home H1 使用“现在值得关注”。真实且更具体的领域任务可以采用准确标题，但不得用产品名或其翻译替代 task title。 |
+| Item / Garden 使用 Summary Header，Time 使用 Functional Hero | **SHOULD + DOMAIN-SPECIFIC** | 根据 Header 是否承担领域控制选择类型；不统一内容、controls、状态行为或 DOM，但两种类型默认共享 Radar Page Header family presentation。 |
+| Time historical blue full-surface Hero | **SHOULD** | Time 的日/周、legend 与 timeline explanation 是 Functional Hero 类型证据；大面积 saturated blue 不是 canonical visual evidence。若无真实领域或状态理由，应回到 light-surface Series Default，确需保留时记录 deviation。 |
 | Garden 提供完整 PWA，Item/Time 仅有基础 Web identity | **OPTIONAL + SHOULD** | 基础 favicon 和 metadata 应与产品一致；完整 PWA 由产品需求决定。 |
 | Time timeline selection、Item lifecycle card 展开 | **DOMAIN-SPECIFIC** | 共同遵守可访问的 expandable/selection 基础契约，不统一内容行为。 |
 
@@ -558,6 +623,9 @@ Time Radar 的 Quick Add Sheet 是短日期事件输入的合理 reference，不
 - 两边 Dialog、Sheet、Toast 和 card expand 的进入/退出 motion 尚未形成一致 token 与实现。
 - 部分 Item Radar 编辑型 modal 缺少完整 dialog aria contract，backdrop 行为也不统一。
 - Toast 的 error live-region 语义、计时暂停和 focus/hover 生命周期尚未统一。
+- Time Radar historical Functional Hero 需要在后续独立 implementation pass 中检查 page-title scale、identity-first hierarchy、light-surface default、padding、controls reflow、supporting-details nesting 与 `16px` block rhythm；其日/周、legend、timeline explanation 和领域状态行为继续受到保护。
+- Item Radar 当前 Desktop Brand 与 Radar Page Header identity 中的 `ITEM RADAR` 属于 **ITEM IMPLEMENTATION FOLLOW-UP**；本 specification-only 阶段不修改产品代码，也不降低 canonical casing 规则以适配历史实现。
+- Garden Radar 当前 source 中的 Desktop Brand / Radar Page Header `GARDEN RADAR` 与 Home navigation label“雷达”可能构成 follow-up gap；其 Home H1 已使用“现在值得关注”。后续独立 Conformance Pass 仍需以 rendered implementation 确认，本阶段不修改 Garden 产品代码。
 - 各 App 需要在后续产品代码 Conformance Pass 中对照第 3.8 节检查 shared primitive presentation；本规范阶段不修改实现。
 
 ### Optional optimization
@@ -575,17 +643,27 @@ Time Radar 的 Quick Add Sheet 是短日期事件输入的合理 reference，不
 - [ ] 320px 窄屏无非领域所需横向溢出。
 - [ ] 固定导航、Toast、Sheet 和内容均正确处理 safe area。
 - [ ] Primary Navigation 的 label typography、icon gap、Desktop/Mobile active presentation、回顶和一级层级符合规范。
+- [ ] 代表产品首页、默认进入页或 Radar overview 的 Primary Navigation destination 使用 Series Default label“首页”；非 Home destination 仍按真实领域任务命名。
 - [ ] Desktop rail 的 Brand 与 primary navigation 层级清楚，Brand icon frame、product-name typography 和 spacing 符合 Series Default；移动端不复制 desktop Brand。
-- [ ] Radar 首页根据职责合理选择 Summary Header 或 Functional Hero；Summary Header 使用统一 surface、typography、inline Attention Count、spacing 与信息层级。
-- [ ] Shell、Page geometry、Brand、Summary Header、Attention Count、EmptyState、Primary Navigation、Section Heading 与 Series Button 使用第 3.8 节 Series Default；任何偏离均有完整 deviation record。
+- [ ] 可见 Radar product name 使用 canonical Title Case，例如 `Item Radar` / `Time Radar`，没有被全大写 transform 改写。
+- [ ] Radar 首页根据职责合理选择 Summary Header 或 Functional Hero；两者虽然职责不同，但在实际浏览器截图中明显属于同一个 Radar Series Page Header family。
+- [ ] Radar 首页 Page Header 的 product identity 与 H1 task title 语义不同；H1 不默认重复产品名称或其翻译。
+- [ ] 当前标准中文 Radar Home 使用“现在值得关注”，除非有真实领域任务理由采用更具体的 task title。
+- [ ] Functional Hero 的 page title 是组件内最高视觉层级，不会被 controls 或大面积 accent 压过。
+- [ ] Functional Hero 默认使用 Radar Page Header family 的 surface、typography、padding 和 block rhythm；strong accent presentation 若存在，具有真实理由和完整 deviation record。
+- [ ] Narrow viewport 优先 reflow Functional Hero controls，而不是缩小 page title、压缩 touch target 或隐藏必要 label。
+- [ ] Expandable supporting details 展开后仍被读作同一个 Page Header，而不是独立 dashboard panel。
+- [ ] DOMAIN-SPECIFIC controls / visualization 没有意外改变 shared page-level hierarchy、surface language、outer spacing 或 common control accessibility。
+- [ ] Shell、Page geometry、Brand、Radar Page Header family、Attention Count、EmptyState、Primary Navigation、Section Heading 与 Series Button 使用第 3.8 节 Series Default；任何偏离均有完整 deviation record。
 - [ ] favicon、`<title>`、description 和 `theme-color` 与当前产品身份一致；若实现 PWA，再独立检查 manifest、离线与更新能力。
 - [ ] 详情返回恢复来源、筛选和滚动上下文。
 - [ ] Button、IconButton、Dialog、Sheet、Toast、EmptyState、Form 和 expandable card 满足 visual/behavior contract。
 - [ ] 所有 modal overlay（例如 Dialog、Drawer、Bottom Sheet）满足初始焦点、focus containment/trap、Escape、body scroll lock 和关闭后的 focus restore 契约；Toast 等非 modal overlay 按各自 primitive contract 检查。
 - [ ] reduced motion 覆盖 CSS 和 JavaScript 触发的平滑滚动。
 - [ ] destructive、import/export、validation 和 Undo 符合反馈规则。
+- [ ] Layout-only wrapper 默认保持 transparent；新增 outer surface 具有真实分组、scroll/clipping、coordinate system、selection context 或功能层级理由。
 - [ ] 领域代码未被错误抽入公共 primitive。
-- [ ] 自动化检查、键盘检查和真实窄屏浏览器验证均完成。
+- [ ] 自动化检查、键盘检查和真实窄屏浏览器验证均完成；除 computed token 与 typography token parity 外，也已检查页面级 hierarchy、composition 与 semantic hierarchy parity。
 
 ## Using this specification for a new Radar app
 
@@ -593,8 +671,8 @@ Time Radar 的 Quick Add Sheet 是短日期事件输入的合理 reference，不
 
 1. 先完整阅读 `RADAR_SERIES.md`，把 **MUST / SHOULD / OPTIONAL / DOMAIN-SPECIFIC** 转成实现清单。
 2. 以 Item Radar 为 canonical implementation reference，理解系列视觉层级、移动端页面结构和常规交互。
-3. 涉及复杂时间可视化、pointer/selection 或 Sheet 类快速输入时，再参考 Time Radar。
-4. 涉及 desktop Brand、轻量 Summary Header 或 Web App identity 时，可以把 Garden Radar 作为补充证据；shared primitive presentation 遵守第 3.8 节，不机械复制其领域文案、DOM 或 PWA 范围。
+3. 涉及复杂时间可视化、pointer/selection、Functional Hero controls 或 Sheet 类快速输入时，再参考 Time Radar；只把其领域 controls 与行为作为证据，不把 historical blue full-surface Hero 当作 canonical visual presentation。
+4. 涉及 desktop Brand、Summary Header 或 Web App identity 时，可以把 Item / Garden Radar 作为实现证据；shared primitive presentation 遵守第 3.8 节，不机械复制其领域文案、DOM 或 PWA 范围。
 5. 不从空白 React/Vite 项目重新设计一套与 Radar 系列无关的视觉语言；应从本文的 role、布局和 primitive contract 开始。
 6. 不复制 Item Radar、Time Radar 或 Garden Radar 的领域逻辑、数据 schema、计算模型或集成代码。
 7. 不因为 reference code 中存在某个数值、prop、页面数量或历史行为，就自动把它视为系列硬约束。
