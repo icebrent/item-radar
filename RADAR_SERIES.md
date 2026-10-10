@@ -84,7 +84,7 @@ Pixel/token parity 是必要条件，但不是完整的 Series visual conformanc
 - **SHOULD**：页面主标题使用清楚的一级标题尺度、紧凑行高和轻微负字距；Summary Header 与 Functional Hero 的标题使用第 3.8 节定义的同一 page-title Series Default。尚未定义独立 primitive token 的领域标题，当前参考约为 `27–30px`；卡片标题约 `14–18px`；正文约 `13–14px`；辅助信息约 `10–12px`。
 - **SHOULD**：英文 eyebrow 作为系列/章节标签，而不是主要内容；Radar Page Header family 的 eyebrow 使用第 3.8 节定义的精确 Series Default。
 
-Item Radar 当前使用 `Inter, "Noto Sans SC", system-ui, sans-serif`，Garden Radar 当前在 `system-ui` 前额外包含 `"Microsoft YaHei"`；这种 fallback 差异会使相同 typography token 产生不同实测结果。
+Item Radar 当前已采用下方 canonical font stack。其他 App 的 fallback 顺序仍需在各自 Conformance Pass 中核对；字体栈差异可能使相同 typography token 产生不同实测结果。
 
 - **SHOULD + Series Default**：Web Radar 使用以下 canonical font stack：
 
@@ -588,7 +588,7 @@ Time Radar 的 Quick Add Sheet 是短日期事件输入的合理 reference，不
 | Item Toast 支持 Undo、Time 主要为关闭型 | **OPTIONAL** | Toast 是公共 primitive；Undo 是可选能力。 |
 | EmptyState 的 `action` / `className` API 不同 | **SHOULD + OPTIONAL** | shared presentation 使用第 3.8 节 Series Default；description 与 CTA 可选；组件 prop 形态不是规范。 |
 | Dialog API 和内容能力不同 | **MUST** | 可访问性、取消/确认、danger 语义和 focus 行为必须一致；内部 API 可不同。 |
-| 两边导入流程使用 native `confirm()` | **MUST violation candidate** | 覆盖型导入应使用系列 Dialog；留待 Conformance Pass。 |
+| 覆盖型导入的确认流程 | **MUST** | Item Radar 已采用“读取与验证 → 系列 Dialog 确认 → 替换数据”；其他 App 的历史候选项应独立核验。 |
 | Drawer/Dialog/Toast/card 动画数值不同 | **SHOULD** | 统一节奏范围和方向；当前证据不足以把单一毫秒值设为 MUST。 |
 | Garden 与 Item 的 Brand glyph、identity 文案不同 | **CONTENT DIFFERENCE** | shared icon frame、product-name typography 与 spacing 使用第 3.8 节 Series Default；具体 glyph 与产品前缀可以不同；导航 Brand 使用上下两行英文名称且无本地副标题，完整 Radar display name 不得改为全大写。 |
 | Page Header product identity 与 Home H1 copy 不同 | **SHOULD + Series Default / CONTENT DIFFERENCE** | Product identity 由 App 决定并使用 canonical casing；当前标准中文 Home H1 使用“现在值得关注”。真实且更具体的领域任务可以采用准确标题，但不得用产品名或其翻译替代 task title。 |
@@ -608,26 +608,35 @@ Time Radar 的 Quick Add Sheet 是短日期事件输入的合理 reference，不
 
 ## 11. Conformance Candidates
 
-本节记录现有实现与新规范之间的差距，不在本阶段修改产品代码。
+本节记录实现差距与已完成的跟进。Item Radar 状态于 2026-10-11 按当前代码更新；其他 App 的历史描述不替代各自工作区的实时核验。
+
+Item Radar 本轮跟进与验证（2026-10-11）：
+
+- 已移除 Web viewport 对用户缩放的限制；Desktop Brand 显式使用 `Item` / `Radar` 两行居中，提供完整可访问名称，首页 identity 使用 `Item Radar`。
+- 已补齐物品编辑的购买日期、购买价格与货币错误聚焦，保留输入与字段错误提示。
+- 本地验证：66 项测试、Web production build、Web / 微信 TypeScript 检查与 `git diff --check` 通过。Build 保留现有大 chunk 提示。
+- 隔离 Chromium 浏览器验证：`320 / 340 / 375 / 699 / 700 / 1280px` 下五个一级页面无横向溢出；首页 title 为 desktop `28px` / mobile `26px`，Brand 为 `13px / 700 / 1.2`；实际中文标题字体为 `Noto Sans SC`。桌面与 320px 首页截图已检查 hierarchy 与 composition。
+- 浏览器交互验证：三个错误字段聚焦、嵌套货币确认 Dialog 的 Tab 循环 / Escape / body scroll lock / focus restore、无效导入不打开覆盖确认、取消有效导入保留数据，以及 reduced-motion 均通过。
+- 浏览器模拟验证：top/right/left/bottom safe-area inset 为 `30 / 24 / 20 / 34px` 时 page padding 与 Bottom Navigation 响应正确；200% CSS zoom 下首页无横向溢出且截图已检查。上述模拟不代替真实移动设备与系统 text scaling 验收，也不代表第 12 节所有跨 App checklist 已全部完成。
 
 ### High priority
 
-- 两个 App 的覆盖型 JSON 导入仍使用 native `confirm()`，且当前确认发生在完整解析/schema 验证之前；应改为“读取与验证 → 系列 Dialog 确认 → 原子覆盖”。
-- 两个 App 的 Dialog/Sheet 尚未完整实现 focus trap、初始焦点、Escape、body scroll lock 和关闭后 focus restore。
-- 两边的部分表单校验会显示错误，但尚未统一把焦点或视线引导到首个无效字段。
+- Item Radar 的 JSON / IR1 导入已先解析与 schema 验证，再使用系列 Dialog 确认替换；Time Radar 的历史导入候选项仍需在其工作区独立核验。
+- Item Radar 的 modal 已通过 `useModalDialog` 实现初始焦点、Tab 循环、Escape、body scroll lock 和 focus restore；本轮已在浏览器验证物品编辑与嵌套货币确认的键盘行为，其他 modal 场景仍需持续覆盖。Time Radar 的 Dialog/Sheet 需独立核验。
+- Item Radar 新增与记录编辑表单已有错误字段定位，物品编辑已补齐购买日期、价格与货币的错误聚焦；后续新字段仍需遵守首个错误定位契约。Time Radar 表单需独立核验。
 
 ### Medium priority
 
 - Time Radar Quick Add Sheet 点击 backdrop 会直接关闭，尚未对已修改但未保存的表单使用统一离开策略。
 - Time Radar 的 JavaScript smooth scroll 需要显式确认 reduced-motion 行为。
-- 两边 Dialog、Sheet、Toast 和 card expand 的进入/退出 motion 尚未形成一致 token 与实现。
-- 部分 Item Radar 编辑型 modal 缺少完整 dialog aria contract，backdrop 行为也不统一。
-- Toast 的 error live-region 语义、计时暂停和 focus/hover 生命周期尚未统一。
+- Item Radar 已定义 motion token 和 reduced-motion CSS；Dialog / Toast 的退出生命周期与跨 App motion 一致性仍可继续优化。
+- Item Radar 编辑型 modal 已使用 dialog aria contract 和统一 backdrop 取消行为；未保存输入的离开策略仍需按任务影响评估。
+- Item Radar Toast 已区分 error alert / assertive 与普通 status / polite；focus / hover 暂停计时仍为后续优化，其他 App 需独立核验。
 - Time Radar historical Functional Hero 需要在后续独立 implementation pass 中检查 page-title scale、identity-first hierarchy、light-surface default、padding、controls reflow、supporting-details nesting 与 `16px` block rhythm；其日/周、legend、timeline explanation 和领域状态行为继续受到保护。
-- Item Radar 当前 Desktop Brand 与 Radar Page Header identity 中的 `ITEM RADAR` 属于 **ITEM IMPLEMENTATION FOLLOW-UP**；本 specification-only 阶段不修改产品代码，也不降低 canonical casing 规则以适配历史实现。
+- Item Radar Desktop Brand 与 Radar Page Header identity 已采用 canonical Title Case；导航 Brand 显式使用 `Item` / `Radar` 两行居中，无本地副标题，完整可访问名称为 `Item Radar`。
 - Garden Radar 的 canonical `Garden Radar` casing 与 Home navigation label“首页”已于 2026-10-11 在 commit `51f7080` 中修正；Home H1 保持“现在值得关注”。导航 Brand 尚需显式实现产品前缀 / `Radar` 两行布局，不能只依赖当前宽度自动换行。
-- Time Radar 导航 Brand 已采用 `Time` / `Radar` 两行英文布局并删除中文副标题；Item Radar 的导航 Brand 仍需移除本地副标题并采用相同两行布局。
-- 各 App 需要在后续产品代码 Conformance Pass 中对照第 3.8 节检查 shared primitive presentation；本规范阶段不修改实现。
+- Time Radar 导航 Brand 已采用 `Time` / `Radar` 两行英文布局并删除中文副标题；Item Radar 本轮已采用对应两行布局。
+- 各 App 仍需按第 3.8 节和第 12 节执行独立 Conformance Pass；代码已实现不自动等于浏览器验收完成。
 
 ### Optional optimization
 
