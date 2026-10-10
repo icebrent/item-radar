@@ -24,6 +24,12 @@ npm run typecheck:wechat
 
 跨客户端领域一致性测试位于 [`src/utils/clientParity.test.ts`](./src/utils/clientParity.test.ts)，包含在 `npm test` 中。字段与计算契约维护在 [`docs/client-parity-contract.md`](./docs/client-parity-contract.md)，跨端信息架构、图标、空状态、详情页和趋势视觉规则维护在 [`docs/ui-parity-contract.md`](./docs/ui-parity-contract.md)，当前逐页验证状态记录在 [`docs/parity-checklist.md`](./docs/parity-checklist.md)。
 
+### 网站图标
+
+`index.html` 统一声明网站图标。`public/item-radar.svg` 保留为原始设计；同一设计导出的 `public/favicon.png`（192×192）、`public/favicon.ico`（包含 16×16、32×32、48×48）和 `public/apple-touch-icon.png`（180×180）由 Vite 原样复制到构建根目录，通过固定的 `/favicon.png`、`/favicon.ico` 和 `/apple-touch-icon.png` 路径访问。更换原始设计时应同步重新导出这些文件。
+
+这些资源用于提高浏览器与图标抓取的格式兼容性，不保证更新 Vercel 控制台的 Project Avatar；控制台头像可能还受平台设置或缓存影响。
+
 ## 微信小程序
 
 `wechat/` 是不依赖 React、Vite、跨端框架、WebView、后端或网络请求的原生 TypeScript 小程序。业务数据通过独立 storage adapter 保存在当前设备，使用 `schemaVersion: 4` 的 `AppData` 契约。Web 和微信都会在首次读取时把 `item-radar:data:v3` 无损迁移到 `item-radar:data:v4`，为每个旧 Item 补充 `currency: "日元"`；该历史迁移规则不会跟随新建默认值变化。
