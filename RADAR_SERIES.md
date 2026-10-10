@@ -64,7 +64,7 @@ Pixel/token parity 是必要条件，但不是完整的 Series visual conformanc
 - **SHOULD + Series Default**：Radar 产品名称作为可见 product identity 时使用 canonical Title Case：`Item Radar`、`Time Radar`、`Garden Radar`。默认不使用 `ITEM RADAR`、`TIME RADAR`、`GARDEN RADAR` 等全大写 display name。
 - **SHOULD**：该规则适用于 Desktop Brand primary product name、Radar Page Header identity / eyebrow 中的完整产品名称、About / Settings 中的正式产品名，以及 metadata 中的自然语言产品名称。Metadata 或 technical identifier 存在真实平台约束时，可以按平台要求处理。
 - **MUST**：canonical display name 的 casing 与 typography token 分离。对应 primitive 的 `letter-spacing`、`font-size` 与 `font-weight` 继续由其 Series Default 决定，但不得通过 `text-transform: uppercase` 或等价处理把 canonical display name 改写为全大写。例如 Page Header identity 可以继续使用 `11px / 700 / .15em`，同时显示 `Time Radar` 而不是 `TIME RADAR`。
-- **CONTENT DIFFERENCE**：不同 App 使用各自的 canonical product name，本地 secondary identity 可以不同；这不授权改变共同的 Title Case casing contract。
+- **CONTENT DIFFERENCE**：不同 App 使用各自的 canonical product name，导航 Brand 之外的本地 secondary identity 可以不同；这不授权改变共同的 Title Case casing contract 或导航 Brand 的两行布局。
 
 ### 2.3 Web App identity
 
@@ -265,10 +265,10 @@ Item Radar 与 Garden Radar 当前属于 Summary Header implementation evidence�
 - **SHOULD + Series Default**：Brand block height 为 `92px`；glyph 为 `24px`；icon frame 为 `40×40px`、radius `12px`，使用当前 App 的 `accent-soft`，glyph 使用对应 `accent` 或 `accent-strong` role，默认 `border: none`。soft accent surface 已经建立 Brand frame 层级；只有特殊 shell 背景导致对比不足时才能增加 border，并按第 1.1 节记录 deviation。
 - **SHOULD + Series Default**：Brand internal vertical gap 为 `7px`；Brand 到 primary navigation 为 `14px`。
 - **SHOULD + Series Default**：英文 Radar primary product identity 为 `13px / 700 / 1.2`，letter-spacing 为 `.03em`，使用 `text-primary` role。Product name 内容可以不同，但 display name 使用第 2.2 节的 canonical Title Case，不得通过 `text-transform: uppercase` 改写；不同 Radar 也不得自行选择 normal 或其他 typography presentation。真实约束需要不同 typography 时按第 1.1 节记录 deviation。
-- **SHOULD**：英文 Radar product identity 作为 primary product name；本地名称如存在，作为清楚可读但更弱的 optional secondary identity，使用 `text-muted` role，且不增加 Brand block 总高度。Optional secondary localized identity 不使用上述 primary identity typography。
+- **SHOULD + Series Default**：Desktop navigation Brand 的英文产品名固定分为上下两行，第一行是产品前缀（如 `Time` / `Item` / `Garden`），第二行是 `Radar`；两行居中，沿用相同的 primary product-name typography 和 canonical Title Case，不依赖容器宽度自动换行。导航 Brand 不显示中文译名、本地副标题或 tagline；完整可访问名称仍为 `Time Radar` 等。此规则仅适用于导航 Brand，首页 Header identity 和 metadata 保持完整产品名。
 - **SHOULD + Series Default**：App 显示 Brand icon 时使用统一 soft accent frame；裸 glyph 不再是普通默认 presentation。
 - **SHOULD + Series Default**：Desktop Brand block 不增加 bottom border、divider 或 separator line。Brand block、icon frame、typography 与 `14px` Brand-to-navigation gap 已构成默认层级；特殊 shell 背景确实需要额外分隔时按第 1.1 节记录 deviation。
-- **CONTENT DIFFERENCE**：具体 glyph、product name 和 secondary identity 文案由 App 身份决定；secondary identity 是否存在及其长度不改变上述 shared presentation。
+- **CONTENT DIFFERENCE**：具体 glyph 和产品前缀由 App 身份决定；导航 Brand 的两行英文布局与不显示本地副标题遵守上述 shared presentation。
 
 #### Radar Page Header Family and Attention Count
 
@@ -590,7 +590,7 @@ Time Radar 的 Quick Add Sheet 是短日期事件输入的合理 reference，不
 | Dialog API 和内容能力不同 | **MUST** | 可访问性、取消/确认、danger 语义和 focus 行为必须一致；内部 API 可不同。 |
 | 两边导入流程使用 native `confirm()` | **MUST violation candidate** | 覆盖型导入应使用系列 Dialog；留待 Conformance Pass。 |
 | Drawer/Dialog/Toast/card 动画数值不同 | **SHOULD** | 统一节奏范围和方向；当前证据不足以把单一毫秒值设为 MUST。 |
-| Garden 与 Item 的 Brand glyph、identity 文案不同 | **CONTENT DIFFERENCE** | shared icon frame、product-name typography 与 spacing 使用第 3.8 节 Series Default；具体 glyph、canonical Title Case product name 与 secondary identity 文案可以不同，但完整 Radar display name 不得改为全大写。 |
+| Garden 与 Item 的 Brand glyph、identity 文案不同 | **CONTENT DIFFERENCE** | shared icon frame、product-name typography 与 spacing 使用第 3.8 节 Series Default；具体 glyph 与产品前缀可以不同；导航 Brand 使用上下两行英文名称且无本地副标题，完整 Radar display name 不得改为全大写。 |
 | Page Header product identity 与 Home H1 copy 不同 | **SHOULD + Series Default / CONTENT DIFFERENCE** | Product identity 由 App 决定并使用 canonical casing；当前标准中文 Home H1 使用“现在值得关注”。真实且更具体的领域任务可以采用准确标题，但不得用产品名或其翻译替代 task title。 |
 | Item / Garden 使用 Summary Header，Time 使用 Functional Hero | **SHOULD + DOMAIN-SPECIFIC** | 根据 Header 是否承担领域控制选择类型；不统一内容、controls、状态行为或 DOM，但两种类型默认共享 Radar Page Header family presentation。 |
 | Time historical blue full-surface Hero | **SHOULD** | Time 的日/周、legend 与 timeline explanation 是 Functional Hero 类型证据；大面积 saturated blue 不是 canonical visual evidence。若无真实领域或状态理由，应回到 light-surface Series Default，确需保留时记录 deviation。 |
@@ -625,7 +625,8 @@ Time Radar 的 Quick Add Sheet 是短日期事件输入的合理 reference，不
 - Toast 的 error live-region 语义、计时暂停和 focus/hover 生命周期尚未统一。
 - Time Radar historical Functional Hero 需要在后续独立 implementation pass 中检查 page-title scale、identity-first hierarchy、light-surface default、padding、controls reflow、supporting-details nesting 与 `16px` block rhythm；其日/周、legend、timeline explanation 和领域状态行为继续受到保护。
 - Item Radar 当前 Desktop Brand 与 Radar Page Header identity 中的 `ITEM RADAR` 属于 **ITEM IMPLEMENTATION FOLLOW-UP**；本 specification-only 阶段不修改产品代码，也不降低 canonical casing 规则以适配历史实现。
-- Garden Radar 当前 source 中的 Desktop Brand / Radar Page Header `GARDEN RADAR` 与 Home navigation label“雷达”可能构成 follow-up gap；其 Home H1 已使用“现在值得关注”。后续独立 Conformance Pass 仍需以 rendered implementation 确认，本阶段不修改 Garden 产品代码。
+- Garden Radar 的 canonical `Garden Radar` casing 与 Home navigation label“首页”已于 2026-10-11 在 commit `51f7080` 中修正；Home H1 保持“现在值得关注”。导航 Brand 尚需显式实现产品前缀 / `Radar` 两行布局，不能只依赖当前宽度自动换行。
+- Time Radar 导航 Brand 已采用 `Time` / `Radar` 两行英文布局并删除中文副标题；Item Radar 的导航 Brand 仍需移除本地副标题并采用相同两行布局。
 - 各 App 需要在后续产品代码 Conformance Pass 中对照第 3.8 节检查 shared primitive presentation；本规范阶段不修改实现。
 
 ### Optional optimization
@@ -645,6 +646,7 @@ Time Radar 的 Quick Add Sheet 是短日期事件输入的合理 reference，不
 - [ ] Primary Navigation 的 label typography、icon gap、Desktop/Mobile active presentation、回顶和一级层级符合规范。
 - [ ] 代表产品首页、默认进入页或 Radar overview 的 Primary Navigation destination 使用 Series Default label“首页”；非 Home destination 仍按真实领域任务命名。
 - [ ] Desktop rail 的 Brand 与 primary navigation 层级清楚，Brand icon frame、product-name typography 和 spacing 符合 Series Default；移动端不复制 desktop Brand。
+- [ ] Desktop navigation Brand 产品前缀与 `Radar` 固定上下两行居中，无中文译名、本地副标题或 tagline，完整可访问名称保持不变。
 - [ ] 可见 Radar product name 使用 canonical Title Case，例如 `Item Radar` / `Time Radar`，没有被全大写 transform 改写。
 - [ ] Radar 首页根据职责合理选择 Summary Header 或 Functional Hero；两者虽然职责不同，但在实际浏览器截图中明显属于同一个 Radar Series Page Header family。
 - [ ] Radar 首页 Page Header 的 product identity 与 H1 task title 语义不同；H1 不默认重复产品名称或其翻译。
