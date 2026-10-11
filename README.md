@@ -46,6 +46,8 @@ npm run typecheck:wechat
 
 ## 跨端数据备份
 
+Web 设置页采用与 Garden Radar 相同的 700px 最大外宽（含左右 padding），在可用空间不足时收缩；桌面水平 padding 为 32px，手机为 16px，340px 及以下为 13px，并处理相关安全区。尺寸定义见 [Radar 系列规范的设置页宽度参考](../common-spec/radar-series/RADAR_SERIES.md#设置页宽度实现参考garden-radar)。
+
 Web 与微信都可在“设置”页面导出或导入 `B1I.<payload>` 文本备份码，遵循 [Backup Format V1](../common-spec/backup/BACKUP_FORMAT_V1.md)：标准 JSON 封装 → UTF-8 → Gzip → 无填充 Base64URL。封装包含 `format: "AULOS_BACKUP"`、`version: 1`、`app: "item-radar"`、`schemaVersion: 4`、UTC `exportedAt` 和完整 `data`。协议、封装和业务 Schema 分别校验；不再接受 IR1、裸 JSON 或旧版备份 Schema。
 
 Web 优先使用原生 `CompressionStream` / `DecompressionStream`，不支持时使用 pako 后备实现。微信使用仓库内置的 pako 3.0.2，不需要 npm 构建或网络请求；源文件及许可位于 `wechat/miniprogram/vendor/`，升级依赖时须同步更新内置源码。跨端测试验证数据一致，不要求压缩字节或导出时间相同。

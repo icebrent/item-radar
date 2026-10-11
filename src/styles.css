@@ -1,6 +1,6 @@
 :root { font-family: Inter, "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif; color: #18201c; background: #f5f6f5; font-synthesis: none; --accent: #9a6b2f; --accent-strong: #7f5622; --accent-soft: #f5ebdd; --ink: #18201c; --muted: #6c746f; --line: #e4e7e5; --surface: #fff; --red: #c53c3c; --red-soft: #fff0ef; --orange: #b94713; --orange-soft: #fff0e8; --blue: #3573ba; --blue-soft: #edf5ff; --purple: #7160a8; --purple-soft: #f3f0fb; --radar-rail-width: 92px; --radar-brand-height: 92px; --radar-brand-icon-surface-size: 40px; --radar-brand-nav-gap: 14px; --radar-nav-item-height: 64px; --radar-content-max-width: 960px; --radar-page-top-desktop: 40px; --radar-page-x-desktop: 32px; --radar-page-top-mobile: 18px; --radar-page-x-mobile: 16px; --radar-page-x-compact: 13px; --radar-summary-title-desktop: 28px; --radar-summary-title-mobile: 26px; --radar-summary-description: 14px; --radar-summary-count: 22px; --radar-summary-padding-desktop: 20px; --radar-summary-padding-mobile: 18px; --radar-summary-internal-gap: 7px; --radar-block-gap: 16px; }
 * { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; min-height: 100vh; background: #f5f6f5; }
+body { margin: 0; min-width: min(320px, 100%); min-height: 100vh; background: #f5f6f5; }
 button, input, select, textarea { font: inherit; }
 input, select, textarea { font-size: 16px; }
 button { cursor: pointer; }
@@ -10,6 +10,7 @@ h1, h2, h3, h4, p { margin-top: 0; }
 .app-shell { min-height: 100vh; overflow-x: clip; padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
 .app-main { width: 100%; max-width: var(--radar-content-max-width); margin: 0 auto; }
 .page { padding: max(var(--radar-page-top-mobile), env(safe-area-inset-top)) max(var(--radar-page-x-mobile), env(safe-area-inset-right)) 40px max(var(--radar-page-x-mobile), env(safe-area-inset-left)); }
+.page--form { width: 100%; max-width: 700px; margin-inline: auto; }
 .page-header { padding: 8px 0 22px; }
 .eyebrow, .page-header .eyebrow { display: block; margin-bottom: 7px; color: var(--accent); font-size: 11px; font-weight: 700; letter-spacing: .15em; }
 .page-header__row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
@@ -326,10 +327,10 @@ dd { margin: 0; color: #333f38; font-weight: 600; font-size: 13px; overflow-wrap
 .type-field .help-button { width: 20px; height: 20px; flex: none; }
 
 @media (min-width: 700px) {
-  .page { padding: var(--radar-page-top-desktop) var(--radar-page-x-desktop) 60px; }
-  .app-shell { padding-bottom: 0; padding-left: var(--radar-rail-width); }
+  .page { padding: max(var(--radar-page-top-desktop), env(safe-area-inset-top)) max(var(--radar-page-x-desktop), env(safe-area-inset-right)) max(60px, env(safe-area-inset-bottom)) var(--radar-page-x-desktop); }
+  .app-shell { padding-bottom: 0; padding-left: calc(var(--radar-rail-width) + env(safe-area-inset-left)); }
   .app-main { min-height: 100vh; }
-  .app-rail { position: fixed; z-index: 20; inset: 0 auto 0 0; width: var(--radar-rail-width); padding: 0 8px 20px max(8px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: var(--radar-brand-nav-gap); background: rgba(255,255,255,.96); border-right: 1px solid var(--line); backdrop-filter: blur(16px); }
+  .app-rail { position: fixed; z-index: 20; inset: 0 auto 0 0; width: calc(var(--radar-rail-width) + env(safe-area-inset-left)); padding: 0 8px max(20px, env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left)); display: flex; flex-direction: column; gap: var(--radar-brand-nav-gap); background: rgba(255,255,255,.96); border-right: 1px solid var(--line); backdrop-filter: blur(16px); }
   .app-brand { height: var(--radar-brand-height); flex: none; padding-top: env(safe-area-inset-top); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; text-align: center; }
   .app-brand__icon { width: var(--radar-brand-icon-surface-size); height: var(--radar-brand-icon-surface-size); display: grid; place-items: center; color: var(--accent-strong); border: none; border-radius: 12px; background: var(--accent-soft); }
   .app-brand__text { display: grid; }

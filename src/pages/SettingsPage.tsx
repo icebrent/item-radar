@@ -57,7 +57,7 @@ export function SettingsPage() {
     catch { app.showToast('备份文件生成失败。', 'error') }
     finally { setBusy(false) }
   }
-  return <div className="page"><PageHeader title="设置" />
+  return <div className="page page--form"><PageHeader title="设置" />
     <section className="settings-card backup-panel" aria-labelledby="backup-title">
       <span className="settings-kicker settings-kicker--badge">LOCAL DATA</span>
       <h2 id="backup-title">数据备份</h2>
