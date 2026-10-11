@@ -4,6 +4,7 @@ import { itemRepository } from '../../services/itemRepository'
 import { createBlankAddItemForm, createNewItemDraft, initialRecordForNewItem } from '../../utils/addItemDraft'
 import { optionalNumber, recordInput, validateRecord, validateRules } from '../../utils/forms'
 import { existingItemStep, initialAddStep, newItemStep, previousAddStep, type AddStep } from '../../utils/addFlow'
+import { navigationMetrics } from '../../utils/navigation'
 
 const newItemData = () => {
   const draft = createNewItemDraft()
@@ -12,6 +13,7 @@ const newItemData = () => {
 
 Page({
   data: {
+    ...navigationMetrics(),
     step: initialAddStep() as AddStep,
     items: [] as Item[],
     selectedItem: null as Item | null,
@@ -30,7 +32,7 @@ Page({
   },
   onShow() {
     const items = [...itemRepository.load().items].sort((a, b) => a.name.localeCompare(b.name))
-    this.setData({ items, selectedItem: null, step: initialAddStep(), selectedId: '', error: '' })
+    this.setData({ items, selectedItem: null, step: initialAddStep(), selectedId: '', error: '', ...navigationMetrics() })
   },
   beginNew() {
     this.setData({ step: newItemStep(), selectedId: '', selectedItem: null, ...newItemData() })

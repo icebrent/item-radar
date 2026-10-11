@@ -1,19 +1,6 @@
 import { itemRepository } from '../../services/itemRepository'
 import { detailView } from '../../utils/viewModels'
-
-function navigationMetrics() {
-  const windowInfo = wx.getWindowInfo()
-  const menuButton = wx.getMenuButtonBoundingClientRect()
-  const statusBarHeight = windowInfo.statusBarHeight ?? 0
-  const actionSize = 40
-  const capsuleGap = Math.max(menuButton.top - statusBarHeight, 4)
-  const navTop = Math.max(statusBarHeight, menuButton.top - (actionSize - menuButton.height) / 2)
-  return {
-    navTop: Math.round(navTop),
-    navHeight: Math.ceil(navTop + actionSize + capsuleGap),
-    navRightInset: Math.ceil(windowInfo.windowWidth - menuButton.left + 8),
-  }
-}
+import { navigationMetrics } from '../../utils/navigation'
 
 Page({
   data: { id: '', source: 'items', missing: false, detail: null as ReturnType<typeof detailView> | null, confirming: false, menuOpen: false, ...navigationMetrics() },

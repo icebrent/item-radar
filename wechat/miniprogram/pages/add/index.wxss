@@ -33,21 +33,6 @@
 .choice-card__name { font-size: 29rpx; font-weight: 650; }
 .choice-card__type { color: #718078; font-size: 23rpx; }
 
-.back-button {
-  display: flex;
-  align-items: center;
-  gap: 6rpx;
-  width: auto;
-  min-height: 64rpx;
-  margin: 0 0 20rpx;
-  padding: 0 8rpx;
-  background: transparent;
-  color: #26734e;
-  font-size: 26rpx;
-}
-
-.back-button::after { border: 0; }
-.back-button image { display: block; width: 34rpx; height: 34rpx; }
 .help-button {
   display: inline-flex;
   flex: none;

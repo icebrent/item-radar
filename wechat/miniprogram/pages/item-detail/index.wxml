@@ -1,7 +1,7 @@
 <view class="detail-screen">
-  <view class="detail-navigation" style="height:{{navHeight}}px">
-    <view class="detail-navigation__bar" style="top:{{navTop}}px;height:40px;padding-right:{{navRightInset}}px">
-      <button class="detail-nav-back" aria-label="返回" bindtap="goBack"><image src="/assets/actions/arrow-left.png" mode="aspectFit" /><text>返回</text></button>
+  <view class="page-navigation" style="height:{{navHeight}}px">
+    <view class="page-navigation__bar" style="top:{{navTop}}px;height:40px;padding-right:{{navRightInset}}px">
+      <button class="page-nav-back" aria-label="返回" bindtap="goBack"><image src="/assets/actions/arrow-left.png" mode="aspectFit" /><text>返回</text></button>
       <view class="detail-nav-actions"><button class="detail-nav-icon" aria-label="编辑物品属性" bindtap="editItem"><image src="/assets/actions/edit-3.png" mode="aspectFit" /></button><view class="menu-wrap"><button class="detail-nav-icon" aria-label="更多操作" bindtap="toggleMenu"><image src="/assets/actions/more-horizontal.png" mode="aspectFit" /></button><view wx:if="{{menuOpen}}" class="more-menu card"><button bindtap="askDelete">删除物品</button></view></view></view>
     </view>
   </view>

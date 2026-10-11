@@ -1,5 +1,6 @@
 {
   "navigationBarTitleText": "添加",
+  "navigationStyle": "custom",
   "disableScroll": false,
   "usingComponents": {
     "help-dialog": "/components/help-dialog/index"

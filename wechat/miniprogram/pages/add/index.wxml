@@ -1,3 +1,9 @@
+<view class="page-navigation" style="height:{{navHeight}}px">
+  <view class="page-navigation__bar" style="top:{{navTop}}px;height:40px;padding-right:{{navRightInset}}px">
+    <button wx:if="{{step !== 'choose'}}" class="page-nav-back" aria-label="返回" bindtap="backToChoose"><image src="/assets/actions/arrow-left.png" mode="aspectFit" /><text>返回</text></button>
+    <text wx:else class="page-navigation__title">添加</text>
+  </view>
+</view>
 <view class="page form-page">
   <block wx:if="{{step === 'choose'}}">
     <view class="page-header">
@@ -15,7 +21,6 @@
   </block>
 
   <block wx:else>
-    <button class="back-button" bindtap="backToChoose"><image src="/assets/actions/arrow-left.png" mode="aspectFit" />返回</button>
     <view class="page-header">
       <view class="page-title">{{step === 'new' ? '添加新物品' : '添加记录'}}</view>
       <view wx:if="{{step === 'existing'}}" class="page-description">为“{{selectedItem.name}}”添加记录</view>
