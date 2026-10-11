@@ -157,20 +157,16 @@ describe('Web and WeChat lifecycle parity contract', () => {
     expect(intervalTrend.average).toBe(1.5)
   })
 
-  it('round-trips the same backup code across Web and WeChat codecs', () => {
+  it('round-trips B1 backup data across Web and WeChat codecs', async () => {
     const data = { schemaVersion: 4, items: types.map(type => item(type)), events: Object.values(fixtures).flat(), templates: webOrder.map(type => ({ type })) }
-    const webCode = webEncodeBackupCode(data)
-    const wechatCode = wechatEncodeBackupCode(data)
-    expect(webCode).toBe(wechatCode)
-    expect(webDecodeBackupCode(wechatCode)).toEqual({ ok: true, value: data })
-    expect(wechatDecodeBackupCode(webCode)).toEqual({ ok: true, value: data })
-    const [prefix, payload, checksum] = webCode.split('.')
-    const replacement = payload[0] === 'A' ? 'B' : 'A'
-    const damaged = `${prefix}.${replacement}${payload.slice(1)}.${checksum}`
-    expect(webDecodeBackupCode(damaged)).toEqual({ ok: false, reason: 'checksum' })
-    expect(wechatDecodeBackupCode(damaged)).toEqual({ ok: false, reason: 'checksum' })
+    const webCode = await webEncodeBackupCode(data)
+    const wechatCode = await wechatEncodeBackupCode(data)
+    expect(webCode).toMatch(/^B1I\.[A-Za-z0-9_-]+$/)
+    expect(await webDecodeBackupCode(wechatCode)).toEqual({ ok: true, value: data })
+    expect(await wechatDecodeBackupCode(webCode)).toEqual({ ok: true, value: data })
+    expect((await webDecodeBackupCode(webCode.slice(0, -4))).ok).toBe(false)
+    expect((await wechatDecodeBackupCode(webCode.slice(0, -4))).ok).toBe(false)
   })
-
   it.each(types)('keeps %s status and lifecycle analysis equivalent', type => {
     const webItem = item(type)
     const webEvents = fixtures[type]

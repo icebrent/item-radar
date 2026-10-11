@@ -1,105 +1,143 @@
-const PREFIX = 'IR1'
+import { gzip, Inflate } from './gzipBackend'
+
+export const MAX_BACKUP_CODE_CHARS = 7_000_000
+export const MAX_JSON_BYTES = 5 * 1024 * 1024
+export const MAX_GZIP_BYTES = Math.floor((MAX_BACKUP_CODE_CHARS - 4) * 3 / 4)
 const BASE64URL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
-const MAX_DECOMPRESSED_BYTES = 20 * 1024 * 1024
-
-export type BackupCodeDecodeResult =
-  | { ok: true; value: unknown }
-  | { ok: false; reason: 'format' | 'checksum' | 'payload' }
-
-function utf8Encode(value: string): Uint8Array {
-  const bytes: number[] = []
-  for (let index = 0; index < value.length; index += 1) {
-    let code = value.charCodeAt(index)
-    if (code >= 0xd800 && code <= 0xdbff && index + 1 < value.length) {
-      const low = value.charCodeAt(index + 1)
-      if (low >= 0xdc00 && low <= 0xdfff) { code = 0x10000 + ((code - 0xd800) << 10) + (low - 0xdc00); index += 1 }
+export type BackupCodeDecodeResult = { ok: true; value: unknown } | { ok: false; reason: 'format' | 'checksum' | 'payload' | 'schema' | 'size' }
+export interface GzipCodec {
+  compress(bytes: Uint8Array): Promise<Uint8Array>
+  decompress(bytes: Uint8Array): Promise<Uint8Array>
+}
+export const fallbackCodec: GzipCodec = {
+  async compress(bytes) { return gzip(bytes) },
+  async decompress(bytes) {
+    const chunks: Uint8Array[] = []
+    let size = 0
+    const inflater = new Inflate({ windowBits: 31, chunkSize: 65536 })
+    inflater.onData = chunk => {
+      size += chunk.length
+      if (size > MAX_JSON_BYTES) throw new Error('size')
+      chunks.push(chunk)
     }
-    if (code <= 0x7f) bytes.push(code)
-    else if (code <= 0x7ff) bytes.push(0xc0 | (code >> 6), 0x80 | (code & 0x3f))
-    else if (code <= 0xffff) bytes.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f))
-    else bytes.push(0xf0 | (code >> 18), 0x80 | ((code >> 12) & 0x3f), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f))
-  }
-  return Uint8Array.from(bytes)
+    if (!inflater.push(bytes, true) || inflater.err || !inflater.ended) throw new Error('checksum')
+    const output = new Uint8Array(size)
+    let offset = 0
+    for (const chunk of chunks) { output.set(chunk, offset); offset += chunk.length }
+    return output
+  },
 }
-
-function utf8Decode(bytes: Uint8Array): string {
-  let result = ''
-  for (let index = 0; index < bytes.length;) {
-    const first = bytes[index++]
-    let code: number
-    if (first <= 0x7f) code = first
-    else if ((first & 0xe0) === 0xc0) { if (index >= bytes.length) throw new Error('Invalid UTF-8'); code = ((first & 0x1f) << 6) | (bytes[index++] & 0x3f) }
-    else if ((first & 0xf0) === 0xe0) { if (index + 1 >= bytes.length) throw new Error('Invalid UTF-8'); code = ((first & 0x0f) << 12) | ((bytes[index++] & 0x3f) << 6) | (bytes[index++] & 0x3f) }
-    else if ((first & 0xf8) === 0xf0) { if (index + 2 >= bytes.length) throw new Error('Invalid UTF-8'); code = ((first & 0x07) << 18) | ((bytes[index++] & 0x3f) << 12) | ((bytes[index++] & 0x3f) << 6) | (bytes[index++] & 0x3f) }
-    else throw new Error('Invalid UTF-8')
-    if (code <= 0xffff) result += String.fromCharCode(code)
-    else { const offset = code - 0x10000; result += String.fromCharCode(0xd800 + (offset >> 10), 0xdc00 + (offset & 0x3ff)) }
+export function base64UrlEncode(bytes: Uint8Array): string {
+  const chunks: string[] = []
+  for (let start = 0; start < bytes.length; start += 12288) {
+    let output = ''
+    for (let i = start; i < Math.min(start + 12288, bytes.length); i += 3) {
+      const a = bytes[i], b = bytes[i + 1] ?? 0, c = bytes[i + 2] ?? 0
+      output += BASE64URL[a >> 2] + BASE64URL[((a & 3) << 4) | (b >> 4)]
+      if (i + 1 < bytes.length) output += BASE64URL[((b & 15) << 2) | (c >> 6)]
+      if (i + 2 < bytes.length) output += BASE64URL[c & 63]
+    }
+    chunks.push(output)
   }
-  return result
+  return chunks.join('')
 }
-
-function lzwCompress(input: Uint8Array): Uint8Array {
-  if (!input.length) return new Uint8Array()
-  const dictionary = new Map<string, number>(); const codes: number[] = []
-  let nextCode = 256; let prefix = input[0]
-  for (let index = 1; index < input.length; index += 1) {
-    const byte = input[index]; const key = `${prefix}:${byte}`; const known = dictionary.get(key)
-    if (known !== undefined) prefix = known
-    else { codes.push(prefix); if (nextCode <= 0xffff) dictionary.set(key, nextCode++); prefix = byte }
-  }
-  codes.push(prefix)
-  const output = new Uint8Array(codes.length * 2)
-  codes.forEach((code, index) => { output[index * 2] = code >> 8; output[index * 2 + 1] = code & 0xff })
-  return output
-}
-
-function lzwDecompress(input: Uint8Array): Uint8Array {
-  if (!input.length || input.length % 2) throw new Error('Invalid LZW payload')
-  const codes: number[] = []
-  for (let index = 0; index < input.length; index += 2) codes.push((input[index] << 8) | input[index + 1])
-  if (codes[0] > 255) throw new Error('Invalid first LZW code')
-  const prefixes = new Uint16Array(65536); const suffixes = new Uint8Array(65536); const output: number[] = [codes[0]]
-  let nextCode = 256; let previous = codes[0]
-  const expand = (code: number) => { const reversed: number[] = []; let current = code; while (current >= 256) { if (current >= nextCode) throw new Error('Invalid LZW dictionary reference'); reversed.push(suffixes[current]); current = prefixes[current] } reversed.push(current); reversed.reverse(); return reversed }
-  for (let index = 1; index < codes.length; index += 1) {
-    const code = codes[index]; const previousSequence = expand(previous)
-    const sequence = code < nextCode ? expand(code) : code === nextCode ? [...previousSequence, previousSequence[0]] : (() => { throw new Error('Invalid LZW code') })()
-    output.push(...sequence)
-    if (output.length > MAX_DECOMPRESSED_BYTES) throw new Error('Backup payload is too large')
-    if (nextCode <= 0xffff) { prefixes[nextCode] = previous; suffixes[nextCode] = sequence[0]; nextCode += 1 }
-    previous = code
-  }
-  return Uint8Array.from(output)
-}
-
-function base64UrlEncode(bytes: Uint8Array): string {
-  let output = ''
-  for (let index = 0; index < bytes.length; index += 3) {
-    const first = bytes[index]; const second = index + 1 < bytes.length ? bytes[index + 1] : 0; const third = index + 2 < bytes.length ? bytes[index + 2] : 0
-    output += BASE64URL[first >> 2] + BASE64URL[((first & 3) << 4) | (second >> 4)]
-    if (index + 1 < bytes.length) output += BASE64URL[((second & 15) << 2) | (third >> 6)]
-    if (index + 2 < bytes.length) output += BASE64URL[third & 63]
-  }
-  return output
-}
-
 function base64UrlDecode(value: string): Uint8Array {
-  if (!value || value.length % 4 === 1 || !/^[A-Za-z0-9_-]+$/.test(value)) throw new Error('Invalid base64url')
-  const bytes: number[] = []
-  for (let index = 0; index < value.length; index += 4) {
-    const a = BASE64URL.indexOf(value[index]); const b = BASE64URL.indexOf(value[index + 1]); const c = index + 2 < value.length ? BASE64URL.indexOf(value[index + 2]) : 0; const d = index + 3 < value.length ? BASE64URL.indexOf(value[index + 3]) : 0
-    if ([a, b, c, d].some(code => code < 0)) throw new Error('Invalid base64url')
-    bytes.push((a << 2) | (b >> 4)); if (index + 2 < value.length) bytes.push(((b & 15) << 4) | (c >> 2)); if (index + 3 < value.length) bytes.push(((c & 3) << 6) | d)
+  if (!value || value.length % 4 === 1 || !/^[A-Za-z0-9_-]+$/.test(value)) throw new Error('format')
+  const bytes = new Uint8Array(Math.floor(value.length * 3 / 4))
+  let offset = 0
+  for (let i = 0; i < value.length; i += 4) {
+    const a = BASE64URL.indexOf(value[i]), b = BASE64URL.indexOf(value[i + 1])
+    const c = i + 2 < value.length ? BASE64URL.indexOf(value[i + 2]) : 0
+    const d = i + 3 < value.length ? BASE64URL.indexOf(value[i + 3]) : 0
+    if ((i + 2 === value.length && (b & 15)) || (i + 3 === value.length && (c & 3))) throw new Error('format')
+    bytes[offset++] = (a << 2) | (b >> 4)
+    if (i + 2 < value.length) bytes[offset++] = ((b & 15) << 4) | (c >> 2)
+    if (i + 3 < value.length) bytes[offset++] = ((c & 3) << 6) | d
   }
-  return Uint8Array.from(bytes)
+  return bytes
 }
-
-function crc32(bytes: Uint8Array): string { let crc = 0xffffffff; for (const byte of bytes) { crc ^= byte; for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0) } return ((crc ^ 0xffffffff) >>> 0).toString(16).padStart(8, '0') }
-
-export function encodeBackupCode(value: unknown): string { const compressed = lzwCompress(utf8Encode(JSON.stringify(value))); return `${PREFIX}.${base64UrlEncode(compressed)}.${crc32(compressed)}` }
-export function decodeBackupCode(code: string): BackupCodeDecodeResult {
-  const parts = code.trim().split('.')
-  if (parts.length !== 3 || parts[0] !== PREFIX || !/^[0-9a-f]{8}$/i.test(parts[2])) return { ok: false, reason: 'format' }
-  try { const compressed = base64UrlDecode(parts[1]); if (crc32(compressed) !== parts[2].toLowerCase()) return { ok: false, reason: 'checksum' }; return { ok: true, value: JSON.parse(utf8Decode(lzwDecompress(compressed))) } }
-  catch { return { ok: false, reason: 'payload' } }
+function utf8Encode(text: string): Uint8Array {
+  // Bound the working buffer as well as the final JSON bytes, without relying on TextEncoder.
+  const bytes = new Uint8Array(Math.min(text.length * 3, MAX_JSON_BYTES + 1))
+  let offset = 0
+  for (let i = 0; i < text.length; i++) {
+    let code = text.charCodeAt(i)
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const low = text.charCodeAt(++i)
+      if (!(low >= 0xdc00 && low <= 0xdfff)) throw new Error('payload')
+      code = 0x10000 + ((code - 0xd800) << 10) + low - 0xdc00
+    } else if (code >= 0xdc00 && code <= 0xdfff) throw new Error('payload')
+    const length = code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4
+    if (offset + length > MAX_JSON_BYTES) throw new Error('size')
+    if (length === 1) bytes[offset++] = code
+    else {
+      if (length === 2) bytes[offset++] = 0xc0 | (code >> 6)
+      else if (length === 3) { bytes[offset++] = 0xe0 | (code >> 12); bytes[offset++] = 0x80 | ((code >> 6) & 63) }
+      else { bytes[offset++] = 0xf0 | (code >> 18); bytes[offset++] = 0x80 | ((code >> 12) & 63); bytes[offset++] = 0x80 | ((code >> 6) & 63) }
+      bytes[offset++] = 0x80 | (code & 63)
+    }
+  }
+  return bytes.slice(0, offset)
+}
+function utf8Decode(bytes: Uint8Array): string {
+  const chunks: string[] = []
+  for (let start = 0; start < bytes.length; start += 8192) {
+    let text = ''
+    for (let i = start; i < Math.min(start + 8192, bytes.length); i++) text += '%' + bytes[i].toString(16).padStart(2, '0')
+    chunks.push(text)
+  }
+  return decodeURIComponent(chunks.join(''))
+}
+function crc32(bytes: Uint8Array): number {
+  let crc = 0xffffffff
+  for (const byte of bytes) {
+    crc ^= byte
+    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0)
+  }
+  return (crc ^ 0xffffffff) >>> 0
+}
+function validateGzip(bytes: Uint8Array) {
+  if (bytes.length > MAX_GZIP_BYTES) throw new Error('size')
+  if (bytes.length < 18 || bytes[0] !== 31 || bytes[1] !== 139 || bytes[2] !== 8 || (bytes[3] & 0xe0)) throw new Error('format')
+}
+export async function encodeBackupFile(value: unknown, codec = fallbackCodec): Promise<Uint8Array> {
+  if ((value as { schemaVersion?: unknown } | null)?.schemaVersion !== 4) throw new Error('schema')
+  const json = JSON.stringify({ format: 'AULOS_BACKUP', version: 1, app: 'item-radar', schemaVersion: 4, exportedAt: new Date().toISOString(), data: value })
+  if (json.length > MAX_JSON_BYTES) throw new Error('size')
+  const bytes = utf8Encode(json)
+  if (bytes.length > MAX_JSON_BYTES) throw new Error('size')
+  const compressed = await codec.compress(bytes)
+  validateGzip(compressed)
+  return compressed
+}
+export async function encodeBackupCode(value: unknown, codec = fallbackCodec): Promise<string> {
+  const code = 'B1I.' + base64UrlEncode(await encodeBackupFile(value, codec))
+  if (code.length > MAX_BACKUP_CODE_CHARS) throw new Error('size')
+  return code
+}
+export async function decodeBackupFile(bytes: Uint8Array, codec = fallbackCodec): Promise<BackupCodeDecodeResult> {
+  try {
+    validateGzip(bytes)
+    const output = await codec.decompress(bytes)
+    if (output.length > MAX_JSON_BYTES) throw new Error('size')
+    const trailer = new DataView(bytes.buffer, bytes.byteOffset + bytes.length - 8, 8)
+    if (trailer.getUint32(0, true) !== crc32(output) || trailer.getUint32(4, true) !== output.length) throw new Error('checksum')
+    const envelope = JSON.parse(utf8Decode(output))
+    if (!envelope || envelope.format !== 'AULOS_BACKUP' || envelope.version !== 1 || envelope.app !== 'item-radar' ||
+      typeof envelope.exportedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(envelope.exportedAt) ||
+      !Number.isFinite(Date.parse(envelope.exportedAt)) || new Date(envelope.exportedAt).toISOString() !== envelope.exportedAt ||
+      !Object.prototype.hasOwnProperty.call(envelope, 'data')) return { ok: false, reason: 'format' }
+    if (envelope.schemaVersion !== 4 || envelope.data?.schemaVersion !== 4) return { ok: false, reason: 'schema' }
+    return { ok: true, value: envelope.data }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : ''
+    return { ok: false, reason: message === 'size' || message === 'format' || message === 'checksum' ? message : 'payload' }
+  }
+}
+export async function decodeBackupCode(code: string, codec = fallbackCodec): Promise<BackupCodeDecodeResult> {
+  if (code.length > MAX_BACKUP_CODE_CHARS) return { ok: false, reason: 'size' }
+  const trimmed = code.trim()
+  if (!trimmed.startsWith('B1I.')) return { ok: false, reason: 'format' }
+  try { return await decodeBackupFile(base64UrlDecode(trimmed.slice(4)), codec) }
+  catch { return { ok: false, reason: 'format' } }
 }

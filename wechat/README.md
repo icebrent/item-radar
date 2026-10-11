@@ -23,7 +23,7 @@
 ## 平台差异
 
 - Web 详情页的 Recharts 折线图在微信端使用等价趋势数据和原生 Canvas 2D 绘制，不引入跨端框架或大型图表依赖。
-- Web 与微信使用 `IR1.<payload>.<checksum>` 文本备份码跨端迁移本机数据；导入前必须确认替换当前数据。两端仍不提供自动同步或云同步。
+- Web 与微信使用 `B1I.<payload>` 文本备份码跨端迁移本机数据；采用标准 JSON 封装、UTF-8、Gzip 与无填充 Base64URL，仅接受 schema v4；导入通过容量、完整性和业务校验后显示数据摘要，确认后替换当前数据。写入失败不会提示恢复成功。两端仍不提供自动同步或云同步。
 - 微信端使用系统导航栏和原生 tabBar，替代浏览器 history、自绘 desktop rail 和 Web fixed bottom navigation。详情通过原生页面栈进入，返回时恢复来源 tab 的页面实例、筛选和滚动上下文。
 - 触控和安全区由原生导航容器配合 `env(safe-area-inset-bottom)` 处理；键盘 focus trap、Escape 和 `prefers-reduced-motion` 属于浏览器契约，在小程序中转译为原生页面/组件行为。
 - 轻量成功反馈使用微信原生 Toast；危险操作使用应用内自定义确认组件，不使用 `wx.showModal`。
@@ -42,3 +42,5 @@
 小程序会在首次读取时把 `item-radar:data:v3` 自动迁移为 `item-radar:data:v4`，为旧 Item 增加 `currency: "日元"`，并保留物品、Event、模板、规则、时间戳、备注和金额。数据仍只保存在当前设备；小程序不联网、不换汇，备份码只通过用户主动复制粘贴迁移。
 
 如开发者工具报告编译错误，请保留第一条完整错误（文件、行列和错误文本）以及基础库版本，作为下一轮修正依据。
+
+备份码上限 7,000,000 字符，解压 JSON 上限 5 MiB。小程序内置 pako 3.0.2（源码及许可在 miniprogram/vendor/），无需 npm 构建或网络请求；升级根目录 pako 依赖时须同步更新内置源码。旧 IR1 和裸 JSON 备份不再导入。备份未经加密，请勿公开分享。Web 另提供 .json.gz 文件入口，小程序使用备份码跨端迁移。

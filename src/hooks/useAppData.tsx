@@ -29,7 +29,12 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<AppData>(loadData)
   const [toast, setToast] = useState<Toast>()
   const first = useRef(true)
-  useEffect(() => { if (first.current) { first.current = false; return } saveData(data) }, [data])
+  const savedImport = useRef<AppData | undefined>(undefined)
+  useEffect(() => {
+    if (first.current) { first.current = false; return }
+    if (savedImport.current === data) { savedImport.current = undefined; return }
+    saveData(data)
+  }, [data])
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(undefined), toast.undo ? 8000 : 5000); return () => clearTimeout(timer) }, [toast])
 
   const showToast = useCallback((message: string, kind: ToastKind = 'success', undo?: () => void) => setToast({ id: uid(), message, kind, undo }), [])
@@ -123,7 +128,16 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     showToast('物品及其记录已删除', 'info', () => setData(previous => ({ ...previous, items: previous.items.some(candidate => candidate.id === itemId) ? previous.items : [...previous.items, item], events: [...itemEvents.filter(saved => !previous.events.some(event => event.id === saved.id)), ...previous.events] })))
   }
 
-  const importData = (value: unknown) => { if (!isAppData(value)) { showToast('这个备份文件无法使用。', 'error'); return false } setData(normalizeData(value)); showToast('备份已恢复'); return true }
+  const importData = (value: unknown) => {
+    if (!isAppData(value)) { showToast('这个备份文件无法使用。', 'error'); return false }
+    const next = normalizeData(value)
+    try { saveData(next) }
+    catch { showToast('保存失败，原有数据未替换。请检查设备存储空间。', 'error'); return false }
+    savedImport.current = next
+    setData(next)
+    showToast('备份已恢复')
+    return true
+  }
   const clearAll = () => { setData(freshData()); showToast('所有物品和记录已清空', 'info') }
   const value = useMemo(() => ({ data, toast, showToast, dismissToast: () => setToast(undefined), createItem, addActivity, updateItem, updateRules, updateEvent, deleteEvent, deleteItem, importData, clearAll }), [data, toast, showToast])
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>

@@ -38,7 +38,7 @@ npm run typecheck:wechat
 2. [`wechat/project.config.json`](./wechat/project.config.json) 已配置当前小程序的正式 AppID；如使用其他小程序账号开发，请替换为对应 AppID。仓库不包含 AppSecret。
 3. 在开发者工具中选择 TypeScript 编译并执行“编译”。首次打开应显示空首页，可从“添加”创建物品。
 
-开发者工具会生成的 `wechat/project.private.config.json` 已被 Git 忽略。未来代码上传私钥、AppSecret 或其他凭据应放在已忽略的 `wechat/secrets/` 或本机安全配置中，不得提交。仓库不包含自动上传或发布配置；Web 与微信都支持本地生成和导入 `IR1` 文本备份码，但不实现自动同步、云同步或登录。Web 使用 Recharts、微信使用原生 Canvas 2D 显示同一趋势数据；两端生命周期图标使用相同 Lucide 视觉源。
+开发者工具会生成的 `wechat/project.private.config.json` 已被 Git 忽略。未来代码上传私钥、AppSecret 或其他凭据应放在已忽略的 `wechat/secrets/` 或本机安全配置中，不得提交。仓库不包含自动上传或发布配置；Web 与微信都支持本地生成和导入 `B1I` 文本备份码，但不实现自动同步、云同步或登录。Web 使用 Recharts、微信使用原生 Canvas 2D 显示同一趋势数据；两端生命周期图标使用相同 Lucide 视觉源。
 
 每个 Item 都有一个自由文本 `currency`，新建时默认值为“人民币”。没有金额的物品可以暂不设置货币；一旦填写购买价格或任一 Event 的 `cost`，货币就必须填写。购买价格和所有关联 Event 的 `cost` 都使用 Item 的货币显示，Event 不重复保存货币。产品不联网获取汇率，也不进行货币换算或跨 Item 金额汇总。
 
@@ -46,7 +46,13 @@ npm run typecheck:wechat
 
 ## 跨端数据备份
 
-Web 与微信都可在“设置”页面导出或导入 `IR1.<payload>.<checksum>` 文本备份码。payload 是 AppData JSON 的实际 LZW 压缩字节经 Base64URL 编码，checksum 使用 CRC-32；导入替换和清空操作都会先要求确认。Web 暂时保留 v3/v4 JSON 文件导入与下载作为兼容入口。
+Web 与微信都可在“设置”页面导出或导入 `B1I.<payload>` 文本备份码，遵循 [Backup Format V1](../common-spec/backup/BACKUP_FORMAT_V1.md)：标准 JSON 封装 → UTF-8 → Gzip → 无填充 Base64URL。封装包含 `format: "AULOS_BACKUP"`、`version: 1`、`app: "item-radar"`、`schemaVersion: 4`、UTC `exportedAt` 和完整 `data`。协议、封装和业务 Schema 分别校验；不再接受 IR1、裸 JSON 或旧版备份 Schema。
+
+Web 优先使用原生 `CompressionStream` / `DecompressionStream`，不支持时使用 pako 后备实现。微信使用仓库内置的 pako 3.0.2，不需要 npm 构建或网络请求；源文件及许可位于 `wechat/miniprogram/vendor/`，升级依赖时须同步更新内置源码。跨端测试验证数据一致，不要求压缩字节或导出时间相同。
+
+备份码上限为 7,000,000 字符，解压 JSON 上限为 5 MiB，解压过程中执行限制。导入前校验 Gzip CRC32、原始长度、封装和业务数据，并显示物品、记录、模板数量供确认。验证失败不写入；保存失败报告错误，成功持久化后才提示恢复完成。单个存储 Key 保存完整存档，避免分步写入。
+
+Web 还支持下载和导入相同封装的 `.json.gz` 二进制备份文件，以及读取保存为文本文件的 B1I 代码。微信保持复制粘贴备份码入口。备份未经加密，可能包含个人信息，请妥善保管，不要公开分享。本机存储 v3 → v4 的既有升级逻辑不属于备份兼容入口，保持原有行为。
 
 ## 架构
 
@@ -64,4 +70,4 @@ Web 与微信都可在“设置”页面导出或导入 `IR1.<payload>.<checksum
 
 Item Radar 是 Radar 系列的主要参考实现。系列视觉语言、导航预期、交互 primitive、领域边界和新项目检查清单集中维护在共用目录的 [`RADAR_SERIES.md`](../common-spec/radar-series/RADAR_SERIES.md)。该规范描述跨项目契约，不要求共享代码或合并领域模型。开发时请将 `common-spec` 与本仓库放在同一父目录下。
 
-通用备份编码的设计方案见 [`Backup Format V1`](../common-spec/backup/BACKUP_FORMAT_V1.md)。该方案尚未在本项目实现；当前备份行为仍以“跨端数据备份”章节所述的 IR1 格式为准。
+通用备份编码规范见 [`Backup Format V1`](../common-spec/backup/BACKUP_FORMAT_V1.md)，本项目 Web 和微信备份码已采用 B1；具体平台入口见“跨端数据备份”。

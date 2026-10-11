@@ -1,6 +1,6 @@
 import { builtInTemplates } from '../models/lifecycle'
 import type { AppData } from '../models/types'
-import { decodeBackupCode } from '../utils/backupCode'
+import { decodeBackupCode, decodeBackupFile, encodeBackupFile, type BackupCodeDecodeResult } from '../utils/backupCode'
 
 export const STORAGE_KEY = 'item-radar:data:v4'
 export const LEGACY_STORAGE_KEY = 'item-radar:data:v3'
@@ -13,13 +13,19 @@ const categories = ['家电', '数码设备', '日用品', '耗材', '工具', '
 const isString = (value: unknown): value is string => typeof value === 'string'
 const isCurrency = (value: unknown) => isString(value) && value.length <= 24
 const isOptionalString = (value: unknown) => value === undefined || isString(value)
-const isOptionalNumber = (value: unknown) => value === undefined || (typeof value === 'number' && Number.isFinite(value))
+const isEventMetadata = (metadata: Record<string, unknown>) =>
+  ['cost', 'quantity'].every(key => metadata[key] === undefined || (typeof metadata[key] === 'number' && Number.isFinite(metadata[key]) && (metadata[key] as number) >= (key === 'quantity' ? Number.MIN_VALUE : 0))) &&
+  ['notes', 'serviceProvider', 'expiryDate'].every(key => metadata[key] === undefined || isString(metadata[key])) &&
+  (metadata.autoRenew === undefined || typeof metadata.autoRenew === 'boolean')
+const isOptionalNumber = (value: unknown) => value === undefined || (typeof value === 'number' && Number.isFinite(value) && value >= 0)
 const isRules = (value: unknown, type: string) => {
-  if (!value || typeof value !== 'object') return false
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   const rules = value as Record<string, unknown>
   if (rules.kind !== type) return false
   const numericKeys = type === 'consumable' || type === 'recurringActivity' ? ['cycleValue', 'remindBeforeDays'] : type === 'durable' ? ['expectedLifeValue', 'replacementRemindMonths', 'maintenanceCycleValue', 'unusedWarningDays'] : ['remindBeforeDays', 'renewalCycleValue']
-  if (!numericKeys.every(key => typeof rules[key] === 'number' && Number.isFinite(rules[key] as number))) return false
+  if (!numericKeys.every(key => typeof rules[key] === 'number' && Number.isFinite(rules[key] as number) && (rules[key] as number) >= 0)) return false
+  const positiveKeys = ['cycleValue', 'expectedLifeValue', 'maintenanceCycleValue', 'renewalCycleValue']
+  if (numericKeys.some(key => positiveKeys.includes(key) && (rules[key] as number) <= 0)) return false
   if (type === 'consumable') return ['day', 'week', 'month'].includes(String(rules.cycleUnit))
   if (type === 'recurringActivity') return ['day', 'week', 'month', 'year'].includes(String(rules.cycleUnit))
   if (type === 'durable') return ['continuous', 'active'].includes(String(rules.usageMode)) && ['month', 'year'].includes(String(rules.expectedLifeUnit)) && ['day', 'week', 'month', 'year'].includes(String(rules.maintenanceCycleUnit)) && typeof rules.trackMaintenance === 'boolean' && typeof rules.trackUsage === 'boolean' && ['ownershipDays', 'usageCount'].includes(String(rules.valueMode))
@@ -28,7 +34,7 @@ const isRules = (value: unknown, type: string) => {
 const isLifecycleState = (value: unknown) => value === undefined || (!!value && typeof value === 'object' && !Array.isArray(value) && Object.values(value).every(entry => entry === undefined || typeof entry === 'string' || typeof entry === 'boolean'))
 
 function isDataVersion(value: unknown, version: 3 | 4): boolean {
-  if (!value || typeof value !== 'object') return false
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   const data = value as Record<string, unknown>
   if (data.schemaVersion !== version || !Array.isArray(data.items) || !Array.isArray(data.events) || !Array.isArray(data.templates)) return false
   const templates = data.templates as Record<string, unknown>[]
@@ -36,11 +42,11 @@ function isDataVersion(value: unknown, version: 3 | 4): boolean {
   if (!templatesValid || new Set(templates.map(template => template.lifecycleType)).size !== 4) return false
   const templateIds = new Set(templates.map(template => template.id))
   const items = data.items as Record<string, unknown>[]
-  const itemsValid = items.every(item => !!item && isString(item.id) && isString(item.name) && (version === 3 || isCurrency(item.currency)) && categories.includes(item.category as typeof categories[number]) && lifecycleTypes.includes(item.lifecycleType as typeof lifecycleTypes[number]) && templateIds.has(item.templateId) && isRules(item.rules, String(item.lifecycleType)) && isOptionalString(item.unit) && isOptionalString(item.purchaseDate) && isOptionalNumber(item.purchasePrice) && isOptionalString(item.notes) && isLifecycleState(item.lifecycleState) && isString(item.createdAt) && isString(item.updatedAt))
+  const itemsValid = items.every(item => !!item && isString(item.id) && isString(item.name) && (version === 3 || isCurrency(item.currency)) && categories.includes(item.category as typeof categories[number]) && lifecycleTypes.includes(item.lifecycleType as typeof lifecycleTypes[number]) && templateIds.has(item.templateId) && templates.some(template => template.id === item.templateId && template.lifecycleType === item.lifecycleType) && isRules(item.rules, String(item.lifecycleType)) && isOptionalString(item.unit) && isOptionalString(item.purchaseDate) && isOptionalNumber(item.purchasePrice) && isOptionalString(item.notes) && isLifecycleState(item.lifecycleState) && isString(item.createdAt) && isString(item.updatedAt))
   if (!itemsValid) return false
   const itemIds = new Set(items.map(item => item.id))
   const events = data.events as Record<string, unknown>[]
-  const eventsValid = events.every(event => !!event && isString(event.id) && isString(event.itemId) && itemIds.has(event.itemId) && eventTypes.includes(event.type as typeof eventTypes[number]) && isString(event.date) && isString(event.createdAt) && isString(event.updatedAt) && isString(event.description) && (event.metadata === undefined || (!!event.metadata && typeof event.metadata === 'object' && !Array.isArray(event.metadata))))
+  const eventsValid = events.every(event => !!event && isString(event.id) && isString(event.itemId) && itemIds.has(event.itemId) && eventTypes.includes(event.type as typeof eventTypes[number]) && isString(event.date) && isString(event.createdAt) && isString(event.updatedAt) && isString(event.description) && (event.metadata === undefined || (!!event.metadata && typeof event.metadata === 'object' && !Array.isArray(event.metadata) && isEventMetadata(event.metadata as Record<string, unknown>))))
   if (itemIds.size !== items.length || new Set(templates.map(template => template.id)).size !== templates.length || !eventsValid || new Set(events.map(event => event.id)).size !== events.length) return false
   if (version === 3) return true
   return items.every(item => {
@@ -59,19 +65,10 @@ export function migrateV3(value: unknown): AppData | undefined {
   return { schemaVersion: 4, items: data.items.map(item => ({ ...item, currency: LEGACY_MIGRATION_CURRENCY })) as unknown as AppData['items'], events: data.events, templates: data.templates }
 }
 
-export function parseItemRadarImport(text: string): { ok: true; data: AppData } | { ok: false; reason: 'format' | 'checksum' | 'payload' | 'json' | 'schema' } {
-  let parsed: unknown
-  const trimmed = text.trim()
-  if (trimmed.startsWith('IR1.')) {
-    const decoded = decodeBackupCode(trimmed)
-    if (!decoded.ok) return decoded
-    parsed = decoded.value
-  } else {
-    try { parsed = JSON.parse(trimmed) } catch { return { ok: false, reason: 'json' } }
-  }
-  if (isAppData(parsed)) return { ok: true, data: normalizeData(parsed) }
-  const migrated = migrateV3(parsed)
-  return migrated ? { ok: true, data: migrated } : { ok: false, reason: 'schema' }
+export async function parseItemRadarImport(input: string | Uint8Array): Promise<{ ok: true; data: AppData } | Exclude<BackupCodeDecodeResult, { ok: true }>> {
+  const decoded = typeof input === 'string' ? await decodeBackupCode(input) : await decodeBackupFile(input)
+  if (!decoded.ok) return decoded
+  return isAppData(decoded.value) ? { ok: true, data: normalizeData(decoded.value) } : { ok: false, reason: 'schema' }
 }
 
 export function freshData(): AppData { return { schemaVersion: 4, items: [], events: [], templates: builtInTemplates() } }
@@ -97,12 +94,13 @@ export function saveData(data: AppData) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(normalizeData(data)))
 }
 export function clearData() { localStorage.removeItem(STORAGE_KEY) }
-export function downloadData(data: AppData) {
-  const blob = new Blob([JSON.stringify(normalizeData(data), null, 2)], { type: 'application/json' })
+export async function downloadData(data: AppData) {
+  if (!isAppData(data)) throw new Error('Invalid backup data')
+  const blob = new Blob([new Uint8Array(await encodeBackupFile(normalizeData(data)))], { type: 'application/gzip' })
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
   anchor.href = url
-  anchor.download = `家物拾记-备份-${new Date().toISOString().slice(0, 10)}.json`
+  anchor.download = `家物拾记-备份-${new Date().toISOString().slice(0, 10)}.json.gz`
   anchor.click()
   URL.revokeObjectURL(url)
 }

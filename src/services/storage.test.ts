@@ -49,16 +49,13 @@ describe('item data storage contract', () => {
     expect(LEGACY_MIGRATION_CURRENCY).toBe('日元')
   })
 
-  it('accepts v3 and v4 backups and rejects invalid files', () => {
-    const legacy = legacyData()
-    const migrated = migrateV3(legacy)!
-    expect(parseItemRadarImport(JSON.stringify(legacy))).toEqual({ ok: true, data: migrated })
-    expect(parseItemRadarImport(JSON.stringify(migrated))).toEqual({ ok: true, data: migrated })
-    expect(parseItemRadarImport('{broken')).toEqual({ ok: false, reason: 'json' })
-    expect(parseItemRadarImport(JSON.stringify({ schemaVersion: 4 }))).toEqual({ ok: false, reason: 'schema' })
-    expect(parseItemRadarImport(encodeBackupCode(migrated))).toEqual({ ok: true, data: migrated })
+  it('imports B1 v4 backups and rejects legacy formats', async () => {
+    const current = migrateV3(legacyData())!
+    expect(await parseItemRadarImport(JSON.stringify(legacyData()))).toEqual({ ok: false, reason: 'format' })
+    expect(await parseItemRadarImport(JSON.stringify(current))).toEqual({ ok: false, reason: 'format' })
+    expect(await parseItemRadarImport('IR1.old.checksum')).toEqual({ ok: false, reason: 'format' })
+    expect(await parseItemRadarImport(await encodeBackupCode(current))).toEqual({ ok: true, data: current })
   })
-
   it('requires currency only when an item has an amount and preserves useful decimals', () => {
     const migrated = migrateV3(legacyData())!
     const withoutAmounts = { ...migrated, items: [{ ...migrated.items[0], currency: '', purchasePrice: undefined }], events: [] }

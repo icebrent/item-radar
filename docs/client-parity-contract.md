@@ -76,6 +76,6 @@ Web 和微信是同一产品的两个独立客户端。两端必须保持 schema
 
 ## 跨端备份协议
 
-主要协议固定为 `IR1.<payload>.<checksum>`：AppData JSON 经确定性 LZW 字节压缩、无填充 Base64URL 编码，checksum 为压缩字节的 CRC-32。两端必须生成相同文本，并能互相解码。
+主要协议固定为 `B1I.<payload>`，遵循共用 Backup Format V1：AULOS_BACKUP 标准 JSON 封装 → UTF-8 → Gzip → 无填充 Base64URL。app 为 item-radar，业务 schemaVersion 为 4。两端必须互相解码并恢复完整数据；不要求导出时间或 Gzip 压缩字节相同。
 
-导入只有在格式、checksum、解压、JSON 和 AppData schema 全部通过后才能进入替换确认；失败不得修改当前数据。Web 的 v3/v4 JSON 文件导入仅为兼容入口，不改变主要备份协议。
+导入只有在容量限制、Gzip CRC32 与原始长度、封装版本及 AppData schema 全部通过后才能显示数据摘要并进入替换确认；验证失败不得修改当前数据，写入失败不得提示成功。备份码上限 7,000,000 字符，解压 JSON 上限 5 MiB。Web 优先原生 Gzip，微信与旧浏览器使用 pako 后备实现。Web 支持同封装 .json.gz 文件，微信使用备份码。不接受 IR1、裸 JSON 和旧版备份 schema。
