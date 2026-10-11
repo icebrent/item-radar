@@ -36,7 +36,7 @@ npm run typecheck:wechat
 
 1. 在微信开发者工具中导入仓库内的 `wechat/` 目录。
 2. [`wechat/project.config.json`](./wechat/project.config.json) 已配置当前小程序的正式 AppID；如使用其他小程序账号开发，请替换为对应 AppID。仓库不包含 AppSecret。
-3. 在开发者工具中选择 TypeScript 编译并执行“编译”。首次打开应显示空首页，可从“新增”创建物品。
+3. 在开发者工具中选择 TypeScript 编译并执行“编译”。首次打开应显示空首页，可从“添加”创建物品。
 
 开发者工具会生成的 `wechat/project.private.config.json` 已被 Git 忽略。未来代码上传私钥、AppSecret 或其他凭据应放在已忽略的 `wechat/secrets/` 或本机安全配置中，不得提交。仓库不包含自动上传或发布配置；Web 与微信都支持本地生成和导入 `IR1` 文本备份码，但不实现自动同步、云同步或登录。Web 使用 Recharts、微信使用原生 Canvas 2D 显示同一趋势数据；两端生命周期图标使用相同 Lucide 视觉源。
 

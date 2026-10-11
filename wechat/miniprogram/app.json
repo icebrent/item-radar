@@ -24,7 +24,7 @@
     "list": [
       { "pagePath": "pages/radar/index", "text": "首页" },
       { "pagePath": "pages/items/index", "text": "物品" },
-      { "pagePath": "pages/add/index", "text": "新增" },
+      { "pagePath": "pages/add/index", "text": "添加" },
       { "pagePath": "pages/history/index", "text": "记录" },
       { "pagePath": "pages/settings/index", "text": "设置" }
     ]
