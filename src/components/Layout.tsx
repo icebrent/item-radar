@@ -8,7 +8,7 @@ export function Layout({ page, onNavigate, children }: { page: MainPage; onNavig
   const nav = [
     { id: 'radar' as const, label: '首页', icon: Radar },
     { id: 'items' as const, label: '物品', icon: Boxes },
-    { id: 'add' as const, label: '添加', icon: Plus, special: true },
+    { id: 'add' as const, label: '新增', icon: Plus, special: true },
     { id: 'history' as const, label: '记录', icon: History },
     { id: 'settings' as const, label: '设置', icon: Settings },
   ]
