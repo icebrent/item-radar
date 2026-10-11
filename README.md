@@ -62,4 +62,6 @@ Web 与微信都可在“设置”页面导出或导入 `IR1.<payload>.<checksum
 
 ## Radar 系列规范
 
-Item Radar 是 Radar 系列的主要参考实现。系列视觉语言、导航预期、交互 primitive、领域边界和新项目检查清单见 [`RADAR_SERIES.md`](./RADAR_SERIES.md)。该规范描述跨项目契约，不要求共享代码或合并领域模型。
+Item Radar 是 Radar 系列的主要参考实现。系列视觉语言、导航预期、交互 primitive、领域边界和新项目检查清单集中维护在共用目录的 [`RADAR_SERIES.md`](../common-spec/radar-series/RADAR_SERIES.md)。该规范描述跨项目契约，不要求共享代码或合并领域模型。开发时请将 `common-spec` 与本仓库放在同一父目录下。
+
+通用备份编码的设计方案见 [`Backup Format V1`](../common-spec/backup/BACKUP_FORMAT_V1.md)。该方案尚未在本项目实现；当前备份行为仍以“跨端数据备份”章节所述的 IR1 格式为准。
