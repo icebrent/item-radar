@@ -14,7 +14,8 @@ export function useModalDialog<T extends HTMLElement = HTMLElement>(onClose: () 
     if (openModalCount === 0) { previousBodyOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden' }
     openModalCount += 1
     const dialog = dialogRef.current
-    ;(initialFocus?.current ?? dialog?.querySelector<HTMLElement>('[data-autofocus], input:not([disabled]), button:not([disabled])'))?.focus()
+    // Keep opening a dialog from activating a mobile keyboard or native date picker.
+    ;(initialFocus?.current ?? dialog?.querySelector<HTMLElement>('[data-autofocus]') ?? dialog)?.focus({ preventScroll: true })
     const keydown = (event: KeyboardEvent) => {
       const current = dialogRef.current
       if (!current || [...document.querySelectorAll<HTMLElement>('[data-modal-dialog]')].at(-1) !== current) return
@@ -23,7 +24,7 @@ export function useModalDialog<T extends HTMLElement = HTMLElement>(onClose: () 
       const focusable = [...current.querySelectorAll<HTMLElement>(focusableSelector)].filter(element => !element.hidden && element.getClientRects().length > 0)
       if (!focusable.length) { event.preventDefault(); current.focus(); return }
       const first = focusable[0]; const last = focusable[focusable.length - 1]
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === current)) { event.preventDefault(); last.focus() }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
     }
     document.addEventListener('keydown', keydown)

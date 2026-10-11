@@ -14,7 +14,7 @@ export function ActivityEventEditor({ item, event, onClose, onSave, onDelete }: 
   const [error, setError] = useState('')
   const [currency, setCurrency] = useState(item.currency)
   const dateRef = useRef<HTMLInputElement>(null); const quantityRef = useRef<HTMLInputElement>(null); const costRef = useRef<HTMLInputElement>(null); const expiryRef = useRef<HTMLInputElement>(null); const currencyRef = useRef<HTMLInputElement>(null)
-  const { dialogRef, titleId } = useModalDialog<HTMLFormElement>(onClose, dateRef)
+  const { dialogRef, titleId } = useModalDialog<HTMLFormElement>(onClose)
   const submit = () => {
     if (!value.date) { setError('请选择本次日期'); dateRef.current?.focus(); return }
     const quantity = value.quantity === '' ? undefined : Number(value.quantity); const cost = value.cost === '' ? undefined : Number(value.cost)
