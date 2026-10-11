@@ -26,7 +26,7 @@ npm run typecheck:wechat
 
 ### 网站图标
 
-`index.html` 统一声明网站图标。`public/item-radar.svg` 保留为原始设计；同一设计导出的 `public/favicon.png`（192×192）、`public/favicon.ico`（包含 16×16、32×32、48×48）和 `public/apple-touch-icon.png`（180×180）由 Vite 原样复制到构建根目录，通过固定的 `/favicon.png`、`/favicon.ico` 和 `/apple-touch-icon.png` 路径访问。更换原始设计时应同步重新导出这些文件。
+`index.html` 统一声明网站图标。`public/item-radar.svg` 与页面品牌图标保持一致：使用 Lucide `Boxes` 图案、1.8 线宽、浅米色背景（`#F5EBDD`）和棕色描边（`#7F5622`），图案与圆角比例对应页面的 40px 图标底框和 24px glyph。同一设计导出的 `public/favicon.png`（192×192）、`public/favicon.ico`（包含 16×16、32×32、48×48）和 `public/apple-touch-icon.png`（180×180）由 Vite 原样复制到构建根目录，通过固定的 `/favicon.png`、`/favicon.ico` 和 `/apple-touch-icon.png` 路径访问。图标引用附带版本参数以刷新浏览器缓存；更换品牌图案或配色时应同步更新 SVG、重新导出这些文件并修改版本参数。
 
 这些资源用于提高浏览器与图标抓取的格式兼容性，不保证更新 Vercel 控制台的 Project Avatar；控制台头像可能还受平台设置或缓存影响。
 
