@@ -2,14 +2,16 @@
 
 “家物拾记”是一个移动端优先、数据完全保存在本机的家庭物品记录产品。仓库包含 React/Vite Web 客户端（`src/`）和原生 TypeScript/WXML/WXSS 微信小程序客户端（`wechat/`）。两端是同一个产品，使用一致的 `lifecycleType`、字段、提醒、记录、统计、Item 级货币和状态计算语义，但保持各自的平台原生 UI。
 
-## 本地运行
+## 安装与运行
 
 ```bash
 npm install
 npm run dev
 ```
 
-运行特征测试、TypeScript 严格检查、生产构建和构建预览：
+### 构建与验证
+
+分别验证 Web 与微信小程序。以下命令中，`npm run preview` 会持续运行，后续命令可在另一个终端执行。
 
 ```bash
 npm test
@@ -23,6 +25,10 @@ npm run typecheck:wechat
 项目使用 Node.js 24.x 和 npm 11.x。`npm run build` 会先执行与 `npm run typecheck` 相同的 Web TypeScript 严格检查；构建产物位于 `dist/`，可直接部署到 Vercel。Web 数据保存在当前浏览器的 `localStorage` 中。
 
 跨客户端领域一致性测试位于 [`src/utils/clientParity.test.ts`](./src/utils/clientParity.test.ts)，包含在 `npm test` 中。字段与计算契约维护在 [`docs/client-parity-contract.md`](./docs/client-parity-contract.md)，跨端信息架构、图标、空状态、详情页和趋势视觉规则维护在 [`docs/ui-parity-contract.md`](./docs/ui-parity-contract.md)，当前逐页验证状态记录在 [`docs/parity-checklist.md`](./docs/parity-checklist.md)。
+
+### 设置页布局
+
+Web 设置页采用与 Garden Radar 相同的 700px 最大外宽（含左右 padding），在可用空间不足时收缩；桌面水平 padding 为 32px，手机为 16px，340px 及以下为 13px，并处理相关安全区。
 
 ### 网站图标
 
@@ -44,11 +50,9 @@ npm run typecheck:wechat
 
 `lifecycleType` 是当前用户真正使用的物品类型，也是名称、图标和领域行为的唯一来源。`category` 已 deprecated，仅作为 schema v4 legacy compatibility field 保留；界面不展示或编辑它，业务逻辑不依赖它，新建 Item 只写入统一兼容占位值。已有 Item 的 category 原值不会被迁移或改写。
 
-## 跨端数据备份
+## 数据存储、隐私与跨端备份
 
-Web 设置页采用与 Garden Radar 相同的 700px 最大外宽（含左右 padding），在可用空间不足时收缩；桌面水平 padding 为 32px，手机为 16px，340px 及以下为 13px，并处理相关安全区。尺寸定义见 [Radar 系列规范的设置页宽度参考](../common-spec/radar-series/RADAR_SERIES.md#设置页宽度实现参考garden-radar)。
-
-Web 与微信都可在“设置”页面导出或导入 `B1I.<payload>` 文本备份码，遵循 [Backup Format V1](../common-spec/backup/BACKUP_FORMAT_V1.md)：标准 JSON 封装 → UTF-8 → Gzip → 无填充 Base64URL。封装包含 `format: "AULOS_BACKUP"`、`version: 1`、`app: "item-radar"`、`schemaVersion: 4`、UTC `exportedAt` 和完整 `data`。协议、封装和业务 Schema 分别校验；不再接受 IR1、裸 JSON 或旧版备份 Schema。
+Web 与微信都可在“设置”页面导出或导入 `B1I.<payload>` 文本备份码，遵循 Backup Format V1：标准 JSON 封装 → UTF-8 → Gzip → 无填充 Base64URL。封装包含 `format: "AULOS_BACKUP"`、`version: 1`、`app: "item-radar"`、`schemaVersion: 4`、UTC `exportedAt` 和完整 `data`。协议、封装和业务 Schema 分别校验；不再接受 IR1、裸 JSON 或旧版备份 Schema。
 
 Web 优先使用原生 `CompressionStream` / `DecompressionStream`，不支持时使用 pako 后备实现。微信使用仓库内置的 pako 3.0.2，不需要 npm 构建或网络请求；源文件及许可位于 `wechat/miniprogram/vendor/`，升级依赖时须同步更新内置源码。跨端测试验证数据一致，不要求压缩字节或导出时间相同。
 
@@ -56,7 +60,7 @@ Web 优先使用原生 `CompressionStream` / `DecompressionStream`，不支持�
 
 Web 还支持下载和导入相同封装的 `.json.gz` 二进制备份文件，以及读取保存为文本文件的 B1I 代码。微信保持复制粘贴备份码入口。备份未经加密，可能包含个人信息，请妥善保管，不要公开分享。本机存储 v3 → v4 的既有升级逻辑不属于备份兼容入口，保持原有行为。
 
-## 架构
+## 技术架构
 
 - `src/pages/`：首页、物品、添加、历史、详情和设置页面；内部仍保留 `RadarPage` 开发命名。
 - `src/components/`：布局、表单、图表、对话框和通用交互组件。
@@ -70,6 +74,6 @@ Web 还支持下载和导入相同封装的 `.json.gz` 二进制备份文件，�
 
 ## Radar 系列规范
 
-Item Radar 是 Radar 系列的主要参考实现。系列视觉语言、导航预期、交互 primitive、领域边界和新项目检查清单集中维护在共用目录的 [`RADAR_SERIES.md`](../common-spec/radar-series/RADAR_SERIES.md)。该规范描述跨项目契约，不要求共享代码或合并领域模型。开发时请将 `common-spec` 与本仓库放在同一父目录下。
+Item Radar 是 Radar 系列的主要参考实现。系列文档 `common-spec/radar-series/RADAR_SERIES.md` 定义视觉语言、导航和交互。项目内的跨端契约与验收清单见上文「构建与验证」。开发和运行均可使用本仓库内的代码与文档。
 
-通用备份编码规范见 [`Backup Format V1`](../common-spec/backup/BACKUP_FORMAT_V1.md)，本项目 Web 和微信备份码已采用 B1；具体平台入口见“跨端数据备份”。
+Web 与微信均采用 Backup Format V1（`common-spec/backup/BACKUP_FORMAT_V1.md`），备份码含家庭物品记录，未经加密，请勿公开分享。
