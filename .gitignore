@@ -19,10 +19,13 @@ coverage/
 .codex/
 
 # WeChat Developer Tools local state and future upload credentials
+wechat/project.config.json
 wechat/project.private.config.json
 wechat/secrets/
 wechat/**/*.key
 wechat/**/*.pem
+wechat/**/*.p12
+wechat/**/*.pfx
 wechat/.env
 wechat/.env.*
 

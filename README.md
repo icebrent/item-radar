@@ -40,11 +40,20 @@ Web 设置页采用与 Garden Radar 相同的 700px 最大外宽（含左右 pad
 
 `wechat/` 是不依赖 React、Vite、跨端框架、WebView、后端或网络请求的原生 TypeScript 小程序。业务数据通过独立 storage adapter 保存在当前设备，使用 `schemaVersion: 4` 的 `AppData` 契约。Web 和微信都会在首次读取时把 `item-radar:data:v3` 无损迁移到 `item-radar:data:v4`，为每个旧 Item 补充 `currency: "日元"`；该历史迁移规则不会跟随新建默认值变化。
 
-1. 在微信开发者工具中导入仓库内的 `wechat/` 目录。
-2. [`wechat/project.config.json`](./wechat/project.config.json) 已配置当前小程序的正式 AppID；如使用其他小程序账号开发，请替换为对应 AppID。仓库不包含 AppSecret。
-3. 在开发者工具中选择 TypeScript 编译并执行“编译”。首次打开应显示空首页，可从“添加”创建物品。
+1. 首次使用时，在仓库根目录执行以下 PowerShell 命令。已有本机配置会保留。
 
-开发者工具会生成的 `wechat/project.private.config.json` 已被 Git 忽略。未来代码上传私钥、AppSecret 或其他凭据应放在已忽略的 `wechat/secrets/` 或本机安全配置中，不得提交。仓库不包含自动上传或发布配置；Web 与微信都支持本地生成和导入 `B1I` 文本备份码，但不实现自动同步、云同步或登录。Web 使用 Recharts、微信使用原生 Canvas 2D 显示同一趋势数据；两端生命周期图标使用相同 Lucide 视觉源。
+   ```powershell
+   if (-not (Test-Path wechat/project.config.json)) {
+     Copy-Item wechat/project.config.example.json wechat/project.config.json
+   }
+   ```
+
+2. 仅在本机 `wechat/project.config.json` 将 `YOUR_WECHAT_APPID` 替换成自己的 AppID。不要在模板、客户端或提交中填写 AppSecret 或上传密钥。
+3. 在微信开发者工具中导入 `wechat/`，使用 TypeScript 编译。新设备首次打开应显示空首页。
+
+两份本机配置均由 Git 忽略。旧克隆首次更新前请在仓库外备份两份配置，更新后按需恢复。配置分离不会清除旧提交。暂存后运行 `npm run check:wechat` 检查 Git 索引。若本仓未配置其他钩子，可用 `git config --local core.hooksPath .githooks` 启用提交前检查。详见[微信端说明](wechat/README.md)。
+
+仓库不包含自动上传或发布配置；Web 与微信都支持本地生成和导入 `B1I` 文本备份码，但不实现自动同步、云同步或登录。Web 使用 Recharts、微信使用原生 Canvas 2D 显示同一趋势数据；两端生命周期图标使用相同 Lucide 视觉源。
 
 每个 Item 都有一个自由文本 `currency`，新建时默认值为“人民币”。没有金额的物品可以暂不设置货币；一旦填写购买价格或任一 Event 的 `cost`，货币就必须填写。购买价格和所有关联 Event 的 `cost` 都使用 Item 的货币显示，Event 不重复保存货币。产品不联网获取汇率，也不进行货币换算或跨 Item 金额汇总。
 
@@ -77,3 +86,7 @@ Web 还支持下载和导入相同封装的 `.json.gz` 二进制备份文件，�
 Item Radar 是 Radar 系列的主要参考实现。系列文档 `common-spec/radar-series/RADAR_SERIES.md` 定义视觉语言、导航和交互。项目内的跨端契约与验收清单见上文「构建与验证」。开发和运行均可使用本仓库内的代码与文档。
 
 Web 与微信均采用 Backup Format V1（`common-spec/backup/BACKUP_FORMAT_V1.md`），备份码含家庭物品记录，未经加密，请勿公开分享。
+
+## 许可证
+
+项目自有代码和文档使用 [MIT](LICENSE)。Lucide、Feather 图标、pako 及其他第三方组件使用各自的许可证，详见[第三方声明](THIRD_PARTY_NOTICES.md)。

@@ -16,9 +16,15 @@
 
 ## AppID 与本地配置
 
-`project.config.json` 已配置当前小程序的正式 AppID；如使用其他小程序账号开发，请替换该字段。AppID 不是 AppSecret；本项目不需要、也不得保存 AppSecret。
+首次使用时，在本目录执行以下 PowerShell 命令。只在本机文件将 `YOUR_WECHAT_APPID` 改为自己小程序的 AppID，再导入本目录。不要把 AppSecret 或上传密钥填写到客户端。旧克隆更新前先在仓库外备份两份本机配置。
 
-微信开发者工具生成的 `project.private.config.json`、`secrets/`、`.key` 和 `.pem` 文件已在仓库根 `.gitignore` 中排除。`project.private.config.example.json` 只提供无凭据的本机配置示例。
+```powershell
+if (-not (Test-Path project.config.json)) {
+  Copy-Item project.config.example.json project.config.json
+}
+```
+
+`project.config.json`、微信开发者工具生成的 `project.private.config.json`、`secrets/`、`.key` 和 `.pem` 文件已在仓库根 `.gitignore` 中排除。`project.private.config.example.json` 只提供无凭据的本机配置示例。
 
 ## 平台差异
 
@@ -45,3 +51,7 @@
 如开发者工具报告编译错误，请保留第一条完整错误（文件、行列和错误文本）以及基础库版本，作为下一轮修正依据。
 
 备份码上限 7,000,000 字符，解压 JSON 上限 5 MiB。小程序内置 pako 3.0.2（源码及许可在 miniprogram/vendor/），无需 npm 构建或网络请求；升级根目录 pako 依赖时须同步更新内置源码。旧 IR1 和裸 JSON 备份不再导入。备份未经加密，请勿公开分享。Web 另提供 .json.gz 文件入口，小程序使用备份码跨端迁移。
+
+## 许可证
+
+自有代码采用 [MIT](../LICENSE)。内置 pako 与图标的许可及署名见[第三方声明](../THIRD_PARTY_NOTICES.md)。不要删除 `miniprogram/vendor/` 中的许可证文件。

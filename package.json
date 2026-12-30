@@ -1,9 +1,11 @@
 {
   "name": "item-radar",
   "private": true,
+  "license": "MIT",
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "check:wechat": "node scripts/check-wechat.mjs",
     "dev": "vite",
     "test": "vitest run",
     "test:wechat": "vitest run wechat/tests",
