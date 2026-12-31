@@ -32,3 +32,36 @@ it('requires confirmation before replacing WeChat data with a Web backup', async
     vi.unstubAllGlobals()
   }
 })
+
+it('clears pending backup state only after confirmation and a successful write', async () => {
+  vi.resetModules()
+  let page
+  const clear = vi.fn().mockImplementationOnce(() => { throw new Error('quota') }).mockReturnValue({ legacyCleared: false })
+  vi.stubGlobal('wx', { showToast: vi.fn() })
+  vi.stubGlobal('Page', definition => {
+    page = { ...definition, setData(patch) { Object.assign(this.data, patch) } }
+  })
+  try {
+    const { itemRepository } = await import('../miniprogram/services/itemRepository')
+    vi.spyOn(itemRepository, 'clearAll').mockImplementation(clear)
+    await import('../miniprogram/pages/settings/index')
+    page.setData({ exportCode: 'copy', importCode: 'input', importSummary: 'summary', pendingImport: freshData(), busy: true })
+    page.askClear()
+    expect(page.data.confirming).toBe(false)
+    page.setData({ busy: false })
+    page.askClear()
+    page.cancelClear()
+    page.confirmClear()
+    expect(clear).not.toHaveBeenCalled()
+    page.askClear()
+    page.confirmClear()
+    expect(page.data.exportCode).toBe('copy')
+    page.askClear()
+    page.confirmClear()
+    expect(page.data).toMatchObject({ exportCode: '', importCode: '', importSummary: '', pendingImport: null, confirmingImport: false })
+    expect(wx.showToast).toHaveBeenLastCalledWith(expect.objectContaining({ icon: 'none', title: expect.stringContaining('旧版') }))
+  } finally {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  }
+})

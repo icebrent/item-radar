@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultRules } from '../models/lifecycle'
 import { formatMoney } from '../utils/date'
-import { DEFAULT_NEW_ITEM_CURRENCY, LEGACY_MIGRATION_CURRENCY, LEGACY_STORAGE_KEY, STORAGE_KEY, freshData, isAppData, loadData, migrateV3, parseItemRadarImport, saveData } from './storage'
+import { DEFAULT_NEW_ITEM_CURRENCY, LEGACY_MIGRATION_CURRENCY, LEGACY_STORAGE_KEY, STORAGE_KEY, clearData, freshData, isAppData, loadData, migrateV3, parseItemRadarImport, saveData } from './storage'
 import { encodeBackupCode } from '../utils/backupCode'
 
 function memoryStorage(): Storage {
@@ -21,6 +21,30 @@ const legacyData = () => {
 
 describe('item data storage contract', () => {
   beforeEach(() => vi.stubGlobal('localStorage', memoryStorage()))
+
+  it('removes the migrated copy only on clear and prevents a later v3 fallback', () => {
+    localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(legacyData()))
+    localStorage.setItem('unrelated', 'keep')
+    expect(loadData().items).toHaveLength(1)
+    expect(localStorage.getItem(LEGACY_STORAGE_KEY)).not.toBeNull()
+    expect(clearData().legacyCleared).toBe(true)
+    expect(loadData().items).toEqual([])
+    localStorage.removeItem(STORAGE_KEY)
+    expect(loadData().items).toEqual([])
+    expect(localStorage.getItem('unrelated')).toBe('keep')
+  })
+
+  it('distinguishes failed writes from incomplete legacy cleanup', () => {
+    localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(legacyData()))
+    const original = loadData()
+    vi.spyOn(localStorage, 'setItem').mockImplementationOnce(() => { throw new Error('quota') })
+    expect(clearData).toThrow('quota')
+    expect(loadData()).toEqual(original)
+    expect(localStorage.getItem(LEGACY_STORAGE_KEY)).not.toBeNull()
+    vi.spyOn(localStorage, 'removeItem').mockImplementationOnce(() => {})
+    expect(clearData().legacyCleared).toBe(false)
+    expect(loadData().items).toEqual([])
+  })
 
   it('starts empty and round-trips current v4 data', () => {
     const initial = loadData()

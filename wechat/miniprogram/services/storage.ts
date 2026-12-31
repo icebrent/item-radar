@@ -88,7 +88,14 @@ export function createPersistence(adapter: StorageAdapter) {
       if (!isAppData(data)) throw new Error('Refusing to persist invalid local data')
       adapter.set(STORAGE_KEY, normalizeData(data))
     },
-    clear() { adapter.remove(STORAGE_KEY) },
+    clear() {
+      adapter.set(STORAGE_KEY, freshData())
+      try {
+        adapter.remove(LEGACY_STORAGE_KEY)
+        const remaining = adapter.get(LEGACY_STORAGE_KEY)
+        return { legacyCleared: remaining == null || remaining === '' }
+      } catch { return { legacyCleared: false } }
+    },
   }
 }
 

@@ -37,6 +37,19 @@ Page({
     this.refresh()
     wx.showToast({ title: '备份已恢复', icon: 'success' })
   },
-  askClear() { this.setData({ confirming: true }) }, cancelClear() { this.setData({ confirming: false }) },
-  confirmClear() { itemRepository.clearAll(); this.setData({ confirming: false, exportCode: '' }); this.refresh(); wx.showToast({ title: '数据已清空', icon: 'success' }) },
+  askClear() { if (!this.data.busy) this.setData({ confirming: true }) },
+  cancelClear() { this.setData({ confirming: false }) },
+  confirmClear() {
+    if (this.data.busy || !this.data.confirming) return
+    this.setData({ confirming: false })
+    let result
+    try { result = itemRepository.clearAll() }
+    catch { wx.showToast({ title: '保存失败，数据未清空', icon: 'none' }); return }
+    this.setData({
+      itemCount: 0, eventCount: 0, exportCode: '', importCode: '',
+      pendingImport: null, confirmingImport: false, importSummary: '',
+    })
+    if (result.legacyCleared) wx.showToast({ title: '数据已清空', icon: 'success' })
+    else wx.showToast({ title: '旧版存档清除失败，请重试', icon: 'none' })
+  },
 })

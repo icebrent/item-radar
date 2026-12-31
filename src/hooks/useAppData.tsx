@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { LEGACY_CATEGORY, type AppData, type CreateItemInput, type Item, type ItemEvent, type LifecycleRecordInput, type LifecycleRules } from '../models/types'
-import { freshData, isAppData, loadData, normalizeData, saveData } from '../services/storage'
+import { clearData, isAppData, loadData, normalizeData, saveData } from '../services/storage'
 import { nowIso, uid } from '../utils/date'
 import { createItemEvent, eventDescription, eventMetadata, rebuildItemState, syncPurchasedEvent } from '../utils/events'
 
@@ -20,7 +20,7 @@ interface AppContextValue {
   deleteEvent: (eventId: string) => void
   deleteItem: (itemId: string) => void
   importData: (value: unknown) => boolean
-  clearAll: () => void
+  clearAll: () => boolean
 }
 
 const AppContext = createContext<AppContextValue | null>(null)
@@ -29,10 +29,10 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<AppData>(loadData)
   const [toast, setToast] = useState<Toast>()
   const first = useRef(true)
-  const savedImport = useRef<AppData | undefined>(undefined)
+  const alreadySaved = useRef<AppData | undefined>(undefined)
   useEffect(() => {
     if (first.current) { first.current = false; return }
-    if (savedImport.current === data) { savedImport.current = undefined; return }
+    if (alreadySaved.current === data) { alreadySaved.current = undefined; return }
     saveData(data)
   }, [data])
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(undefined), toast.undo ? 8000 : 5000); return () => clearTimeout(timer) }, [toast])
@@ -133,12 +133,21 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     const next = normalizeData(value)
     try { saveData(next) }
     catch { showToast('保存失败，原有数据未替换。请检查设备存储空间。', 'error'); return false }
-    savedImport.current = next
+    alreadySaved.current = next
     setData(next)
     showToast('备份已恢复')
     return true
   }
-  const clearAll = () => { setData(freshData()); showToast('所有物品和记录已清空', 'info') }
+  const clearAll = () => {
+    let result
+    try { result = clearData() }
+    catch { showToast('无法写入本地存储，原有数据未清空。', 'error'); return false }
+    alreadySaved.current = result.data
+    setData(result.data)
+    if (result.legacyCleared) showToast('所有物品和记录已清空', 'info')
+    else showToast('当前存档已清空，但未能清除旧版存档，请重试。', 'error')
+    return true
+  }
   const value = useMemo(() => ({ data, toast, showToast, dismissToast: () => setToast(undefined), createItem, addActivity, updateItem, updateRules, updateEvent, deleteEvent, deleteItem, importData, clearAll }), [data, toast, showToast])
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
 }

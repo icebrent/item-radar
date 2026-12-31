@@ -15,8 +15,8 @@
   <view class="settings-card card danger-zone">
     <view class="settings-card__title">清空数据</view>
     <view class="settings-card__description">删除这里保存的所有物品和记录。</view>
-    <view class="danger-zone__action"><button class="button button--danger" bindtap="askClear">清空全部数据</button></view>
+    <view class="danger-zone__action"><button class="button button--danger" disabled="{{busy}}" bindtap="askClear">清空全部数据</button></view>
   </view>
-  <confirm-dialog open="{{confirming}}" title="清空全部数据？" description="这里保存的所有物品和记录都会被删除，且无法撤销。" confirm-text="全部清空" bind:cancel="cancelClear" bind:confirm="confirmClear" />
+  <confirm-dialog open="{{confirming}}" title="清空全部数据？" description="将删除所有物品和记录并重置内置模板，且无法撤销。" confirm-text="全部清空" bind:cancel="cancelClear" bind:confirm="confirmClear" />
   <confirm-dialog open="{{confirmingImport}}" title="从备份恢复数据？" description="{{importSummary}}" confirm-text="确认导入" bind:cancel="cancelImport" bind:confirm="confirmImport" />
 </view>

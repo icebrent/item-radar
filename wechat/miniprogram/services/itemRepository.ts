@@ -74,5 +74,5 @@ export const itemRepository = {
     const data = persistence.load()
     save({ ...data, items: data.items.filter(item => item.id !== itemId), events: data.events.filter(event => event.itemId !== itemId) })
   },
-  clearAll() { persistence.save({ ...persistence.load(), items: [], events: [] }) },
+  clearAll() { return persistence.clear() },
 }

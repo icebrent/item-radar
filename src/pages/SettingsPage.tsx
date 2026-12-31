@@ -57,6 +57,14 @@ export function SettingsPage() {
     catch { app.showToast('备份文件生成失败。', 'error') }
     finally { setBusy(false) }
   }
+  const confirmClear = () => {
+    setConfirming(false)
+    if (busy || !app.clearAll()) return
+    setPendingImport(undefined)
+    setImportCode('')
+    setExportCode('')
+    if (fileRef.current) fileRef.current.value = ''
+  }
   return <div className="page page--form"><PageHeader title="设置" />
     <section className="settings-card backup-panel" aria-labelledby="backup-title">
       <span className="settings-kicker settings-kicker--badge">LOCAL DATA</span>
@@ -71,8 +79,8 @@ export function SettingsPage() {
       </div>
       <input ref={fileRef} type="file" accept="application/gzip,.gz,.txt" hidden onChange={event => void importFile(event.target.files?.[0])} />
     </section>
-    <section className="settings-card danger-zone" aria-labelledby="danger-title"><span className="settings-kicker">DANGER ZONE</span><h2 id="danger-title">危险操作</h2><p>清空当前浏览器保存的所有物品、记录与模板设置，恢复为初始状态。</p><div className="danger-zone__action"><Button variant="danger" onClick={() => setConfirming(true)}><Trash2 size={17} />清空所有数据</Button></div></section>
+    <section className="settings-card danger-zone" aria-labelledby="danger-title"><span className="settings-kicker">DANGER ZONE</span><h2 id="danger-title">危险操作</h2><p>清空当前浏览器保存的所有物品、记录与模板设置，恢复为初始状态。</p><div className="danger-zone__action"><Button variant="danger" disabled={busy} onClick={() => setConfirming(true)}><Trash2 size={17} />清空所有数据</Button></div></section>
     {pendingImport && <ConfirmDialog title="从备份恢复数据？" description={`备份包含 ${pendingImport.items.length} 个物品、${pendingImport.events.length} 条记录和 ${pendingImport.templates.length} 个模板。确认后替换当前全部数据。`} danger confirmText="确认导入" onClose={() => setPendingImport(undefined)} onConfirm={() => { if (app.importData(pendingImport)) { setPendingImport(undefined); setImportCode(''); setExportCode('') } }} />}
-    {confirming && <ConfirmDialog title="清空全部数据？" description="此操作无法撤销。请先导出备份，以免丢失重要记录。" danger confirmText="全部清空" onClose={() => setConfirming(false)} onConfirm={() => { app.clearAll(); setConfirming(false) }} />}
+    {confirming && <ConfirmDialog title="清空全部数据？" description="此操作无法撤销。请先导出备份，以免丢失重要记录。" danger confirmText="全部清空" onClose={() => setConfirming(false)} onConfirm={confirmClear} />}
   </div>
 }

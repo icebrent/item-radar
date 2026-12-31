@@ -93,7 +93,15 @@ export function saveData(data: AppData) {
   if (!isAppData(data)) throw new Error('Refusing to persist invalid local data')
   localStorage.setItem(STORAGE_KEY, JSON.stringify(normalizeData(data)))
 }
-export function clearData() { localStorage.removeItem(STORAGE_KEY) }
+export function clearData() {
+  const data = freshData()
+  saveData(data)
+  // A blocked legacy deletion must not roll the UI back to the old data.
+  try {
+    localStorage.removeItem(LEGACY_STORAGE_KEY)
+    return { data, legacyCleared: localStorage.getItem(LEGACY_STORAGE_KEY) === null }
+  } catch { return { data, legacyCleared: false } }
+}
 export async function downloadData(data: AppData) {
   if (!isAppData(data)) throw new Error('Invalid backup data')
   const blob = new Blob([new Uint8Array(await encodeBackupFile(normalizeData(data)))], { type: 'application/gzip' })

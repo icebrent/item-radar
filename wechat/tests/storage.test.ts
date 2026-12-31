@@ -7,6 +7,30 @@ const memoryAdapter = () => { const values = new Map<string, unknown>(); const a
 const legacyData = () => ({ schemaVersion: 3, items: [{ id: 'item-1', name: '保险', category: '其他', templateId: 'template-renewal', lifecycleType: 'renewal', rules: defaultRules('renewal'), purchasePrice: 10000.5, notes: '保留备注', lifecycleState: { expiryDate: '2027-01-01' }, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-02-01T00:00:00.000Z' }], events: [{ id: 'event-1', itemId: 'item-1', type: 'renewed', date: '2026-02-01', createdAt: '2026-02-01T00:00:00.000Z', updatedAt: '2026-02-01T00:00:00.000Z', description: '续期', metadata: { cost: 19.99, expiryDate: '2027-01-01' } }], templates: freshData().templates })
 
 describe('wechat storage adapter', () => {
+  it('prevents v3 data from returning after clear even if v4 is lost', () => {
+    const { values, adapter } = memoryAdapter()
+    const persistence = createPersistence(adapter)
+    values.set(LEGACY_STORAGE_KEY, legacyData())
+    values.set('unrelated', 'keep')
+    expect(persistence.load().items).toHaveLength(1)
+    expect(values.has(LEGACY_STORAGE_KEY)).toBe(true)
+    expect(persistence.clear().legacyCleared).toBe(true)
+    expect(persistence.load().items).toEqual([])
+    values.delete(STORAGE_KEY)
+    expect(persistence.load().items).toEqual([])
+    expect(values.get('unrelated')).toBe('keep')
+  })
+  it('retains the original on write failure and reports failed cleanup separately', () => {
+    const { values, adapter } = memoryAdapter()
+    values.set(LEGACY_STORAGE_KEY, legacyData())
+    const original = createPersistence(adapter).load()
+    const denied = () => { throw new Error('denied') }
+    expect(() => createPersistence({ ...adapter, set: denied }).clear()).toThrow('denied')
+    expect(values.get(STORAGE_KEY)).toEqual(original)
+    expect(values.has(LEGACY_STORAGE_KEY)).toBe(true)
+    expect(createPersistence({ ...adapter, remove: denied }).clear().legacyCleared).toBe(false)
+    expect(createPersistence(adapter).load().items).toEqual([])
+  })
   it('preserves the current archive on failed backup writes', () => {
     const { values, adapter } = memoryAdapter()
     const previous = freshData()
