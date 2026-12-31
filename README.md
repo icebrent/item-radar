@@ -1,5 +1,7 @@
 # 家物拾记
 
+[打开家物拾记网页版](https://item-radar-app.vercel.app/)
+
 “家物拾记”是一个移动端优先、数据完全保存在本机的家庭物品记录产品。仓库包含 React/Vite Web 客户端（`src/`）和原生 TypeScript/WXML/WXSS 微信小程序客户端（`wechat/`）。两端是同一个产品，使用一致的 `lifecycleType`、字段、提醒、记录、统计、Item 级货币和状态计算语义，但保持各自的平台原生 UI。
 
 ## 安装与运行
